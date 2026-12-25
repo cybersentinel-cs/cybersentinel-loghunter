@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -30,7 +30,10 @@ def _parse_timestamp(match: re.Match[str]) -> datetime | None:
     if "timestamp" in match.groupdict() and match.group("timestamp"):
         value = match.group("timestamp").replace("Z", "+00:00")
         try:
-            return datetime.fromisoformat(value)
+            parsed = datetime.fromisoformat(value)
+            if parsed.tzinfo is not None:
+                return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+            return parsed
         except ValueError:
             return None
     try:
