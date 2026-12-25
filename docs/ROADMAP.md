@@ -24,6 +24,7 @@
 - [x] Detect distributed brute-force patterns across multiple source IPs targeting one username.
 - [x] Include rule identifiers, severity, and explanatory evidence in findings.
 - [x] Add synthetic tests for correlation, distributed activity, and edge cases.
+- [x] Optimize rolling-window detection to avoid repeated scans of historical events.
 
 ## Milestone 3 — Analysis and reporting
 
