@@ -272,9 +272,9 @@ def test_analyze_rejects_invalid_custom_rules_file(tmp_path):
 def test_baseline_command_and_behavioral_detection(tmp_path):
     historical = tmp_path / "history.log"
     historical.write_text(
-        "Dec 25 10:00:00 host sshd[1]: Accepted publickey for alice from 8.8.8.8 port 50001 ssh2\\n"
-        "Dec 25 10:01:00 host sshd[2]: Accepted publickey for alice from 8.8.8.8 port 50002 ssh2\\n"
-        "Dec 25 10:02:00 host sshd[3]: Accepted publickey for alice from 8.8.8.8 port 50003 ssh2\\n",
+        "Dec 25 10:00:00 host sshd[1]: Accepted publickey for alice from 8.8.8.8 port 50001 ssh2\n"
+        "Dec 25 10:01:00 host sshd[2]: Accepted publickey for alice from 8.8.8.8 port 50002 ssh2\n"
+        "Dec 25 10:02:00 host sshd[3]: Accepted publickey for alice from 8.8.8.8 port 50003 ssh2\n",
         encoding="utf-8",
     )
     baseline = tmp_path / "baseline.json"
@@ -284,7 +284,7 @@ def test_baseline_command_and_behavioral_detection(tmp_path):
 
     current = tmp_path / "current.log"
     current.write_text(
-        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\\n",
+        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\n",
         encoding="utf-8",
     )
     result = runner.invoke(app, ["analyze", str(current), "--baseline-file", str(baseline)])
@@ -316,3 +316,37 @@ def test_csv_report_serializes_mitre_attack_metadata(tmp_path):
     )
     assert result.exit_code == 0
     assert "mitre_attack" in destination.read_text(encoding="utf-8")
+
+
+def test_report_accepts_behavioral_baseline(tmp_path):
+    log_file = tmp_path / "current.log"
+    log_file.write_text(
+        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\\n",
+        encoding="utf-8",
+    )
+    baseline_file = tmp_path / "baseline.json"
+    baseline_file.write_text(
+        json.dumps({
+            "schema_version": 1,
+            "generated_at": "2026-12-25T00:00:00+00:00",
+            "minimum_events": 3,
+            "accounts": {
+                "alice": {"successful_logins": 3, "source_ips": ["8.8.8.8"]}
+            },
+        }),
+        encoding="utf-8",
+    )
+    destination = tmp_path / "behavior.json"
+    result = runner.invoke(
+        app,
+        [
+            "report", str(log_file), "--baseline-file", str(baseline_file),
+            "--output", str(destination),
+        ],
+    )
+    assert result.exit_code == 0
+    report = json.loads(destination.read_text(encoding="utf-8"))
+    assert any(
+        item["rule_id"] == "BEHAVIOR-NEW-SOURCE-IP-001"
+        for item in report["findings"]
+    )
