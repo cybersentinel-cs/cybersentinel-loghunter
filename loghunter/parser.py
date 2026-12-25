@@ -86,13 +86,18 @@ def parse_line(raw: str, source_file: str | None = None) -> LogEvent | None:
     message = match.group("message")
     service = match.group("service")
     user_match = _USER_RE.search(message)
+    if service.startswith("sudo"):
+        sudo_match = re.match(r"^([\w.@$-]+)\s+:", message)
+        username = sudo_match.group(1) if sudo_match else (user_match.group("user") if user_match else None)
+    else:
+        username = user_match.group("user") if user_match else None
     return LogEvent(
         timestamp=_parse_timestamp(match),
         hostname=match.group("host"),
         service=service,
         message=message,
         source_ip=_extract_ip(message),
-        username=user_match.group("user") if user_match else None,
+        username=username,
         event_type=_classify(service, message),
         source_file=source_file,
     )
