@@ -37,7 +37,7 @@ Windows Event XML --/              |
 - reporter.py: report serialization.
 - config.py: configurable detection thresholds.
 - behavioral.py: strict local baseline generation, validation, and account source-IP anomaly detection.
-- mitre.py: version-labelled, explicit rule-to-ATT&CK metadata mapping.
+- mitre.py: date-labelled, explicit rule-to-ATT&CK metadata mapping.
 
 ## Detection families
 
@@ -73,7 +73,7 @@ The baseline is generated only when the operator explicitly runs the baseline co
 
 ### ATT&CK enrichment
 
-ATT&CK metadata is held in a local static registry with a checked-date label. Findings are enriched only when their rule ID has an explicit mapping. Rules with ambiguous semantics are left unmapped. This prevents generic privilege-use or failed-authentication observations from being overstated as specific adversary techniques.
+ATT&CK metadata is held in a local static registry with a review-date label. Findings are enriched only when their rule ID has an explicit mapping. Rules with ambiguous semantics are left unmapped. This prevents generic privilege-use or failed-authentication observations from being overstated as specific adversary techniques.
 
 ## Privacy and security
 
