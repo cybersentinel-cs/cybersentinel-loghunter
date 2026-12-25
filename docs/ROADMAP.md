@@ -62,8 +62,11 @@
 - [x] Detect repeated privileged-use events across Linux sudo and Windows Event ID 4672.
 - [x] Add configurable thresholds and UTC hour boundaries, including overnight windows.
 - [x] Add regression tests, risk baselines, and operational documentation.
-- [ ] Add opt-in IP reputation and threat-intelligence enrichment with source attribution and caching.
-- [ ] Add environment-specific baselines and custom detection rules.
+- [x] Add opt-in local IP reputation feed parsing and matching with source attribution.
+- [x] Add strict JSON-defined custom event-count rules without dynamic code execution.
+- [x] Add CLI options, examples, validation tests, and documentation for both features.
+- [ ] Add optional external threat-intelligence provider adapters and controlled feed refresh/caching.
+- [ ] Add environment-specific behavioral baselines.
 
 ## Quality gates
 
