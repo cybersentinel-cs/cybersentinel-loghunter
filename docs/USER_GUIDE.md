@@ -104,7 +104,7 @@ The feed is local and loaded once per analysis run. LogHunter does not make exte
 
 ## 6. Build and use a behavioral baseline
 
-A baseline must be built from a trusted historical dataset that represents normal activity. Do not include an incident period or unreviewed suspicious logs in the training data. The baseline command stores accounts with at least three successful logons and their observed source IP addresses:
+A baseline must be built from a trusted historical dataset that represents normal activity. Do not include an incident period or unreviewed suspicious logs in the training data. The baseline command stores accounts with at least three successful logons and at least one observed source IP address:
 
 ~~~bash
 cs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json
