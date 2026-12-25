@@ -1,9 +1,57 @@
-"""Export findings and analysis summaries."""
+"""Export analysis summaries and findings."""
 
+import csv
+import json
 from pathlib import Path
 from typing import Any
 
 
 def write_json_report(data: dict[str, Any], destination: Path) -> None:
-    """Write a JSON report to the destination path."""
-    raise NotImplementedError("Report serialization is planned for the next milestone.")
+    """Write a machine-readable JSON report."""
+    target = Path(destination)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(data, indent=2, default=str) + "\n", encoding="utf-8")
+
+
+def write_csv_report(data: dict[str, Any], destination: Path) -> None:
+    """Write findings as CSV rows."""
+    target = Path(destination)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    findings = data.get("findings", [])
+    fieldnames = ["rule_id", "severity", "title", "description", "source_ip", "event_count"]
+    with target.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for finding in findings:
+            writer.writerow(finding)
+
+
+def write_text_report(data: dict[str, Any], destination: Path) -> None:
+    """Write a concise human-readable report."""
+    target = Path(destination)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["CyberSentinel LogHunter Report", "=" * 30, "", "Event summary:"]
+    for event_type, count in sorted(data.get("summary", {}).items()):
+        lines.append(f"- {event_type}: {count}")
+    lines.extend(["", f"Findings: {len(data.get('findings', []))}"])
+    for finding in data.get("findings", []):
+        lines.append(
+            f"- [{finding.get('severity', 'unknown').upper()}] "
+            f"{finding.get('title', 'Untitled')} ({finding.get('source_ip') or 'unknown source'})"
+        )
+        lines.append(f"  {finding.get('description', '')}")
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_report(data: dict[str, Any], destination: Path, report_format: str) -> None:
+    """Write a report in JSON, CSV, or plain-text format."""
+    writers = {
+        "json": write_json_report,
+        "csv": write_csv_report,
+        "txt": write_text_report,
+    }
+    try:
+        writer = writers[report_format.lower()]
+    except KeyError as exc:
+        raise ValueError("Unsupported report format. Choose json, csv, or txt.") from exc
+    writer(data, destination)
