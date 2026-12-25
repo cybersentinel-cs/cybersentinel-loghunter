@@ -116,3 +116,21 @@ def test_invalid_schema_version_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="schema_version 1"):
         load_custom_rules(path)
+
+
+
+@pytest.mark.parametrize("overrides", [{"group_by": []}, {"severity": []}])
+def test_custom_rule_rejects_non_string_enum_fields(tmp_path, overrides):
+    path = tmp_path / "rules.json"
+    write_rules(path, [sample_rule(**overrides)])
+
+    with pytest.raises(ValueError):
+        load_custom_rules(path)
+
+
+def test_custom_rule_rejects_control_characters(tmp_path):
+    path = tmp_path / "rules.json"
+    write_rules(path, [sample_rule(title="Unsafe\nTitle")])
+
+    with pytest.raises(ValueError, match="invalid title"):
+        load_custom_rules(path)
