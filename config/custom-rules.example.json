@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "rule_id": "CUSTOM-SSH-FAILURES-001",
+      "title": "Repeated SSH authentication failures",
+      "event_type": "auth_failed",
+      "threshold": 5,
+      "window_seconds": 300,
+      "group_by": "source_ip",
+      "severity": "high"
+    },
+    {
+      "rule_id": "CUSTOM-ACCOUNT-FAILURES-001",
+      "title": "Repeated failures against one account",
+      "event_type": "auth_failed",
+      "threshold": 8,
+      "window_seconds": 600,
+      "group_by": "username",
+      "severity": "medium"
+    }
+  ]
+}
