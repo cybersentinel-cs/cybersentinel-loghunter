@@ -28,7 +28,8 @@ CLI -------> Human-readable terminal output
 ## Modules
 
 - `cli.py`: command-line interface and user-facing options.
-- `parser.py`: input validation and log-format parsing.
+- `parser.py`: Linux syslog/PAM parsing and input-format dispatch.
+- `windows_parser.py`: streaming parser for Windows Event Viewer XML exports.
 - `models.py`: normalized event and finding data structures.
 - `analyzer.py`: statistics and analysis orchestration.
 - `detector.py`: deterministic security detection rules.
@@ -37,7 +38,7 @@ CLI -------> Human-readable terminal output
 
 ## Initial scope
 
-The first implementation focuses on Linux authentication logs. Parsers must tolerate malformed lines and preserve source context. Detection rules must document their assumptions and thresholds.
+The parser supports common Linux syslog/PAM authentication records and Windows Security Event Viewer XML exports. Windows event IDs 4624, 4625, 4672, 4771, and 4776 are normalized where relevant. Raw EVTX binary files and Event Viewer CSV exports are not currently supported. Parsers must preserve source context, tolerate unrecognized records, and never execute log content. Detection rules must document their assumptions and thresholds.
 
 ## Privacy and security
 
