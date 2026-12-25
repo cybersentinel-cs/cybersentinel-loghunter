@@ -264,60 +264,78 @@ def monitor(
     ),
 ) -> None:
     """Follow a local log file and analyze appended authentication events."""
+    from collections import deque
+
     if not file.is_file():
         raise typer.BadParameter(f"Log file does not exist: {file}")
 
     console.print(f"[bold]Monitoring:[/bold] {file}")
     console.print(
-        "[dim]Reading from beginning.[/dim]" if from_start
+        "[dim]Reading from beginning.[/dim]"
+        if from_start
         else "[dim]Waiting for new records at end of file.[/dim]"
     )
+    handle = file.open("r", encoding="utf-8", errors="replace")
+    if not from_start:
+        handle.seek(0, 2)
+    identity = (file.stat().st_dev, file.stat().st_ino)
+    recent_events = deque(maxlen=10000)
+    reported_counts: dict[tuple[str, str | None, str], int] = {}
+
     try:
-        with file.open("r", encoding="utf-8", errors="replace") as handle:
-            if not from_start:
-                handle.seek(0, 2)
-            identity = (file.stat().st_dev, file.stat().st_ino)
-            while True:
-                try:
-                    current_stat = file.stat()
-                except FileNotFoundError:
-                    if once:
-                        break
-                    time.sleep(interval)
-                    continue
-
-                current_identity = (current_stat.st_dev, current_stat.st_ino)
-                if current_identity != identity:
-                    handle.close()
-                    handle = file.open("r", encoding="utf-8", errors="replace")
-                    identity = current_identity
-                    console.print("[yellow]Log rotation detected; following replacement file.[/yellow]")
-                elif current_stat.st_size < handle.tell():
-                    handle.seek(0)
-                    console.print("[yellow]Log truncation detected; reading from beginning.[/yellow]")
-
-                processed = False
-                for raw in handle:
-                    processed = True
-                    event = parse_line(raw.rstrip("\\r\\n"), str(file))
-                    if event is None:
-                        continue
-                    summary, findings = analyze_events([event])
-                    console.print(f"[dim]{event.event_type}[/dim] {event.message}")
-                    for finding in findings:
-                        scored = _finding_dict(finding)
-                        console.print(
-                            f"[red][{finding.severity.upper()}][/red] "
-                            f"[{scored['risk_level'].upper()} {scored['risk_score']}/100] "
-                            f"{finding.title}: {finding.description}"
-                        )
-
+        while True:
+            try:
+                current_stat = file.stat()
+            except FileNotFoundError:
                 if once:
                     break
-                if not processed:
-                    time.sleep(interval)
+                time.sleep(interval)
+                continue
+
+            current_identity = (current_stat.st_dev, current_stat.st_ino)
+            if current_identity != identity:
+                handle.close()
+                handle = file.open("r", encoding="utf-8", errors="replace")
+                identity = current_identity
+                console.print(
+                    "[yellow]Log rotation detected; following replacement file.[/yellow]"
+                )
+            elif current_stat.st_size < handle.tell():
+                handle.seek(0)
+                console.print(
+                    "[yellow]Log truncation detected; reading from beginning.[/yellow]"
+                )
+
+            processed = False
+            for raw in handle:
+                processed = True
+                event = parse_line(raw.rstrip("\\r\\n"), str(file))
+                if event is None:
+                    continue
+                recent_events.append(event)
+                console.print(f"[dim]{event.event_type}[/dim] {event.message}")
+                _, findings = analyze_events(recent_events)
+                for finding in findings:
+                    key = (finding.rule_id, finding.source_ip, finding.title)
+                    previous_count = reported_counts.get(key, 0)
+                    if finding.event_count <= previous_count:
+                        continue
+                    reported_counts[key] = finding.event_count
+                    scored = _finding_dict(finding)
+                    console.print(
+                        f"[red][{finding.severity.upper()}][/red] "
+                        f"[{scored['risk_level'].upper()} {scored['risk_score']}/100] "
+                        f"{finding.title}: {finding.description}"
+                    )
+
+            if once:
+                break
+            if not processed:
+                time.sleep(interval)
     except KeyboardInterrupt:
         console.print("\\n[yellow]Monitoring stopped by user.[/yellow]")
+    finally:
+        handle.close()
 
 
 if __name__ == "__main__":
