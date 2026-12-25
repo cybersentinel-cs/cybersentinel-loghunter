@@ -22,11 +22,6 @@ TECHNIQUES = {
         "tactic": "Lateral Movement",
         "url": "https://attack.mitre.org/techniques/T1021/004/",
     },
-    "T1548.003": {
-        "name": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching",
-        "tactic": "Privilege Escalation",
-        "url": "https://attack.mitre.org/techniques/T1548/003/",
-    },
 }
 
 RULE_TECHNIQUES = {
@@ -39,7 +34,6 @@ RULE_TECHNIQUES = {
     "WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001": ("T1110", "T1078"),
     "CROSS-PLATFORM-AUTH-ATTACK-001": ("T1110",),
     "AUTH-UNUSUAL-HOURS-001": ("T1078",),
-    
     "BEHAVIOR-NEW-SOURCE-IP-001": ("T1078",),
 }
 
