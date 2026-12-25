@@ -56,6 +56,15 @@
 - [x] Add regression tests for platform isolation, mixed-platform correlation, and rolling-window expiration.
 - [x] Document identity-matching assumptions and detection limitations.
 
+## Milestone 6 — Advanced detection foundations
+
+- [x] Detect successful logons outside configurable UTC login-hour windows.
+- [x] Detect repeated privileged-use events across Linux sudo and Windows Event ID 4672.
+- [x] Add configurable thresholds and UTC hour boundaries, including overnight windows.
+- [x] Add regression tests, risk baselines, and operational documentation.
+- [ ] Add opt-in IP reputation and threat-intelligence enrichment with source attribution and caching.
+- [ ] Add environment-specific baselines and custom detection rules.
+
 ## Quality gates
 
 Each milestone includes automated tests, updated documentation, and clear usage examples. CI tests Python 3.10–3.13 and runs Ruff checks. Release builds validate wheel and source distributions before creating a GitHub Release.
