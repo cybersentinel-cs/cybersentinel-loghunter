@@ -71,3 +71,17 @@ def test_custom_and_threat_intelligence_findings_use_severity_aware_scores():
 
     assert score_finding(custom) == {"risk_score": 57, "risk_level": "high"}
     assert score_finding(intel) == {"risk_score": 57, "risk_level": "high"}
+
+
+
+def test_low_confidence_intelligence_match_keeps_medium_risk_score():
+    finding = make_finding("THREAT-INTEL-IP-MATCH-001", 1)
+    finding = Finding(
+        rule_id=finding.rule_id,
+        severity="medium",
+        title=finding.title,
+        description=finding.description,
+        event_count=finding.event_count,
+    )
+
+    assert score_finding(finding) == {"risk_score": 32, "risk_level": "medium"}
