@@ -21,8 +21,8 @@ _ISO_RE = re.compile(
     r"(?:Z|[+-]\d{2}:?\d{2})?)\s+(?P<host>\S+)\s+"
     r"(?P<service>[\w./-]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<message>.*)$"
 )
-_IP_RE = re.compile(r"\b(?:from|for)\s+(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,})\b")
-_USER_RE = re.compile(r"(?:for|user)\s+(?:invalid user\s+)?(?P<user>[\w.@-]+)")
+_IP_RE = re.compile(r"\b(?:(?:from|for)\s+|rhost(?:=|\s+))(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,})\b")
+_USER_RE = re.compile(r"(?:for\s+(?:invalid user\s+)?|user\s+|(?:r?user)=)(?P<user>[\w.@$-]+)")
 _FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN|PAM.*authentication error", re.IGNORECASE)
 _SUCCESS_RE = re.compile(r"Accepted (?:password|publickey|keyboard-interactive)|session opened for user", re.I)
 
