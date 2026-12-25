@@ -134,3 +134,12 @@ def test_custom_rule_rejects_control_characters(tmp_path):
 
     with pytest.raises(ValueError, match="invalid title"):
         load_custom_rules(path)
+
+
+
+def test_boolean_schema_version_is_rejected(tmp_path):
+    path = tmp_path / "rules.json"
+    path.write_text(json.dumps({"schema_version": True, "rules": []}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="schema_version 1"):
+        load_custom_rules(path)
