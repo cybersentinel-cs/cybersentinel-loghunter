@@ -29,12 +29,12 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 
 | Rule ID | Purpose | Default threshold |
 |---|---|---|
-| \`SSH-BRUTE-FORCE-001\` | Repeated failures from one source IP | 5 failures / 300 seconds |
-| \`SSH-BRUTE-FORCE-002\` | Repeated failures against one username | 5 failures / 300 seconds |
-| \`SSH-AUTH-SUCCESS-AFTER-FAILURES-001\` | Successful login after failures for the same IP and username | 3 failures / 300 seconds |
-| \`SSH-DISTRIBUTED-BRUTE-FORCE-001\` | Multiple IPs targeting one username | 10 failures from at least 3 IPs / 300 seconds |
+| `SSH-BRUTE-FORCE-001` | Repeated failures from one source IP | 5 failures / 300 seconds |
+| `SSH-BRUTE-FORCE-002` | Repeated failures against one username | 5 failures / 300 seconds |
+| `SSH-AUTH-SUCCESS-AFTER-FAILURES-001` | Successful login after failures for the same IP and username | 3 failures / 300 seconds |
+| `SSH-DISTRIBUTED-BRUTE-FORCE-001` | Multiple IPs targeting one username | 10 failures from at least 3 IPs / 300 seconds |
 
-Thresholds are configurable through the \`DetectionConfig\` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration to avoid repeatedly rescanning the same event history on large inputs.
+Thresholds are configurable through the `DetectionConfig` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration to avoid repeatedly rescanning the same event history on large inputs.
 
 ## Risk scoring
 
@@ -55,7 +55,7 @@ Risk scores and bands are included in JSON, CSV, and TXT reports and displayed d
 
 - Python 3.10 or newer.
 - Linux authentication/syslog text files, or Windows Event Viewer XML exports.
-- Windows \`.evtx\` binary files and Windows Event Viewer CSV exports are not parsed directly; export the Security log as XML first.
+- Windows `.evtx` binary files and Windows Event Viewer CSV exports are not parsed directly; export the Security log as XML first.
 
 ## Installation
 
@@ -176,7 +176,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities, [d
 
 GitHub Actions runs the automated test suite on Python 3.10, 3.11, 3.12, and 3.13. The release workflow validates the package version against the tag, builds wheel and source distributions, checks distribution metadata, smoke-tests the installed wheel, and creates a GitHub Release with the artifacts attached.
 
-To create a release, update the project version in \`pyproject.toml\`, merge the change to the default branch, and push the matching tag (for example, \`v0.1.0\`). The tag must match the package version exactly. Releases are published to GitHub; automatic PyPI publishing is intentionally not configured.
+To create a release, update the project version in `pyproject.toml`, merge the change to the default branch, and push the matching tag (for example, `v0.1.0`). The tag must match the package version exactly. Releases are published to GitHub; automatic PyPI publishing is intentionally not configured.
 
 See the [workflow runs](https://github.com/cybersentinel-cs/cybersentinel-loghunter/actions) and [GitHub Releases](https://github.com/cybersentinel-cs/cybersentinel-loghunter/releases).
 
