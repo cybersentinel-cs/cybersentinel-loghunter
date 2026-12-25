@@ -21,7 +21,11 @@ def load_ip_reputation_feed(path: str | Path) -> tuple[str, dict[str, dict]]:
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not load IP reputation feed: {exc}") from exc
 
-    if not isinstance(document, dict) or document.get("schema_version") != 1:
+    if (
+        not isinstance(document, dict)
+        or type(document.get("schema_version")) is not int
+        or document.get("schema_version") != 1
+    ):
         raise ValueError("IP reputation feed must use schema_version 1.")
     source = document.get("source")
     indicators = document.get("indicators")
