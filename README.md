@@ -11,6 +11,7 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 - Parse common syslog-style and ISO-timestamped Linux records, including PAM authentication messages and sudo events.
 - Import Windows Security Event logs exported as XML, including failed logons (4625), successful logons (4624), privileged logons (4672), and common credential validation failures (4771/4776).
 - Preserve Windows Event IDs in normalized records and normalize timezone-aware event timestamps to UTC.
+- Keep Windows authentication event types separate from SSH event types; current brute-force detection rules remain SSH/Linux-focused to avoid misleading cross-platform alerts.
 - Extract timestamps, hostnames, services, usernames, and source IP addresses.
 - Classify authentication failures, successful authentications, sudo events, and unknown events.
 - Detect repeated failed logins from one source IP.
@@ -160,6 +161,7 @@ The alert engine emits schema-versioned records containing a unique alert ID, UT
 - Syslog timestamps without a year are interpreted using the current local year.
 - Log formats vary by distribution and service; unrecognized records are skipped. Windows imports currently require Event Viewer XML exports; raw `.evtx` and CSV files are not supported. Windows live monitoring is not implemented.
 - Detection thresholds are heuristic and should be tuned to the environment to manage false positives and false negatives.
+- Windows Security XML events are currently imported and summarized, but dedicated Windows authentication detection rules are not yet implemented.
 
 ## Project structure
 
