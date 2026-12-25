@@ -4,7 +4,7 @@
 
 CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Security Event XML exports, summarizes authentication activity, detects suspicious authentication patterns, correlates account attacks across platforms, and exports investigation reports.
 
-> **Project status:** Linux and Windows XML authentication parsing, eleven built-in detection rules, cross-platform account correlation, CLI reporting, monitoring, alert output, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows Event Log live monitoring is not included.
+> **Project status:** Milestones 0–7 are implemented and validated. The current 0.1.0 alpha includes Linux and Windows XML authentication parsing, eleven built-in detection rules, local behavioral baselines, ATT&CK enrichment, CLI reporting, Linux file monitoring, alert output, automated tests, and CI. External threat-intelligence adapters, raw EVTX import, Windows live monitoring, and stable 1.0 release hardening remain future work.
 
 ## Current capabilities
 
