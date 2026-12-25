@@ -35,7 +35,7 @@ Windows Event XML --/              |
 - analyzer.py: statistics and orchestration of all detection families.
 - detector.py: deterministic Linux, Windows, cross-platform, unusual-hours, and privileged-use rules.
 - reporter.py: report serialization.
-- config.py: configurable detection thresholds.
+- config.py: configurable detection thresholds.\n- behavioral.py: strict local baseline generation, validation, and account source-IP anomaly detection.\n- mitre.py: version-labelled, explicit rule-to-ATT&CK metadata mapping.
 
 ## Detection families
 
@@ -65,6 +65,6 @@ custom_rules.py loads a versioned JSON document and validates every field before
 
 threat_intel.py loads an optional local JSON feed, validates IP addresses and metadata, rejects non-global addresses, and matches feed indicators against normalized event source IPs. Findings preserve feed source, confidence, tags, and last-seen metadata. The feed is loaded once per analysis invocation and held in memory for that run. No network request is made; external feed acquisition and provider adapters remain separate future work.
 
-## Privacy and security
+### Behavioral analysis\n\nThe baseline is generated only when the operator explicitly runs the baseline command against a selected historical dataset. Only accounts with at least three successful logons are retained. The initial analytic compares successful-login source IPs against the account's known source-IP set; it does not use geolocation, time-of-day inference, or external services. The baseline schema is versioned and validated before use.\n\n### ATT&CK enrichment\n\nATT&CK metadata is held in a local static registry with a checked-date label. Findings are enriched only when their rule ID has an explicit mapping. Rules with ambiguous semantics are left unmapped. This prevents generic privilege-use or failed-authentication observations from being overstated as specific adversary techniques.\n\n## Privacy and security
 
 Processing is local by default. Reports can contain sensitive operational data and should be stored with restrictive permissions. Log content is treated as data and is never executed.
