@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }} tests
+    name: Python \${{ matrix.python-version }} tests
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -25,7 +25,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: \${{ matrix.python-version }}
           cache: pip
 
       - name: Install package and development dependencies
@@ -40,3 +40,17 @@ jobs:
       - name: Run Ruff
         if: matrix.python-version == '3.11'
         run: ruff check . --select E,F
+
+      - name: Build and validate package distributions
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check dist/*
+
+      - name: Smoke-test the built wheel
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m venv /tmp/loghunter-wheel-test
+          /tmp/loghunter-wheel-test/bin/python -m pip install dist/*.whl
+          /tmp/loghunter-wheel-test/bin/cs-loghunter --version
