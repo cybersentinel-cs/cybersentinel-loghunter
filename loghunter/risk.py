@@ -13,7 +13,6 @@ _RULE_BASE_SCORES = {
     "CROSS-PLATFORM-AUTH-ATTACK-001": 60,
     "AUTH-UNUSUAL-HOURS-001": 30,
     "PRIVILEGED-ACCOUNT-USE-001": 55,
-    "THREAT-INTEL-IP-MATCH-001": 55,
 }
 
 
@@ -34,7 +33,7 @@ def score_finding(finding: Finding) -> dict[str, int | str]:
     base_score = _RULE_BASE_SCORES.get(
         finding.rule_id,
         custom_severity_scores.get(finding.severity.lower(), 10)
-        if finding.rule_id.startswith("CUSTOM-")
+        if finding.rule_id.startswith("CUSTOM-") or finding.rule_id == "THREAT-INTEL-IP-MATCH-001"
         else 10,
     )
     volume_bonus = min(max(finding.event_count, 0), 10) * 2
