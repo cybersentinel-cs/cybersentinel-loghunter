@@ -4,7 +4,7 @@
 
 CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Security Event XML exports, summarizes authentication activity, detects suspicious authentication patterns, correlates account attacks across platforms, and exports investigation reports.
 
-> **Project status:** Linux and Windows XML authentication parsing, ten authentication detection rules, cross-platform account correlation, CLI reporting, monitoring, alert output, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows Event Log live monitoring is not included.
+> **Project status:** Linux and Windows XML authentication parsing, eleven built-in detection rules, cross-platform account correlation, CLI reporting, monitoring, alert output, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows Event Log live monitoring is not included.
 
 ## Current capabilities
 
@@ -37,7 +37,7 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures for the same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Same username receives failures on Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
 | AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside configured UTC hours | 06:00–22:00 UTC |
-| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events per account | 3 events / 300 seconds |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events per account | 3 events / 300 seconds |\n| BEHAVIOR-NEW-SOURCE-IP-001 | Successful account logon from an IP absent from its approved local baseline | Opt-in baseline |
 
 Thresholds and UTC login-hour boundaries are configurable through the DetectionConfig dataclass. The default allowed login interval is 06:00–22:00 UTC; overnight intervals are supported. Privileged-use detection correlates Linux sudo and Windows Event ID 4672 records by exact username. Event ID 4672 records special privileges assigned to a logon; it does not prove a privileged command was executed. These are triage heuristics, not proof of misuse. Cross-platform correlation requires an exact username match in normalized events and at least one failed event from each platform in the rolling window. It does not assume that identically named accounts on separate systems are the same identity; validate domain, tenant, and identity-provider context during triage.
 
@@ -60,7 +60,7 @@ cs-loghunter analyze /var/log/auth.log --ip-reputation-feed intel/ip-reputation.
 
 The feed is loaded and normalized once per analysis run. Keep it updated from a trusted provider, preserve its licensing and attribution requirements, and treat confidence values as provider assessments rather than certainty. External provider API adapters and automated feed refresh are not included.
 
-## Risk scoring
+## Behavioral baselines\n\nBuild a baseline from a trusted historical log file, then explicitly enable it during analysis:\n\n~~~bash\ncs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json\ncs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json\ncs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --output reports/behavior.json\n~~~\n\nOnly accounts with at least three successful historical logons are included. The current behavioral detector flags successful logons from source IPs not present in that account's baseline. Unknown accounts and accounts with insufficient history are not scored. Baselines are local JSON, opt-in, environment-specific, and sensitive; regenerate them deliberately after approved network or identity changes. The detector does not infer geography or label an IP malicious.\n\n## MITRE ATT&CK mapping\n\nBuilt-in findings can include reviewed Enterprise ATT&CK technique IDs, names, tactics, and official technique URLs. The mapping is a static, version-labelled metadata snapshot; unmapped rules remain unmapped rather than receiving speculative techniques. ATT&CK references are investigative context, not proof of adversary activity.\n\n## Risk scoring
 
 Each finding receives a heuristic risk score from 0 to 100 and a risk band:
 
