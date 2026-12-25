@@ -53,3 +53,12 @@ def test_risk_level_boundaries():
     assert risk_level(25) == "medium"
     assert risk_level(50) == "high"
     assert risk_level(75) == "critical"
+
+
+
+def test_new_milestone_six_rules_have_explicit_risk_baselines():
+    unusual_hours = score_finding(make_finding("AUTH-UNUSUAL-HOURS-001", 2))
+    privileged = score_finding(make_finding("PRIVILEGED-ACCOUNT-USE-001", 3))
+
+    assert unusual_hours == {"risk_score": 34, "risk_level": "medium"}
+    assert privileged == {"risk_score": 61, "risk_level": "high"}
