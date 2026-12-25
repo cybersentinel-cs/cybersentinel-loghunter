@@ -53,3 +53,9 @@ def test_invalid_baseline_schema_rejected(tmp_path: Path):
 def test_failed_logons_do_not_enter_baseline():
     with pytest.raises(ValueError, match="minimum: 3"):
         build_behavioral_baseline([event(kind="auth_failed")] * 5)
+
+
+def test_accounts_without_source_ip_are_excluded_from_baseline():
+    no_ip = event(ip=None)
+    with pytest.raises(ValueError, match="source IP data"):
+        build_behavioral_baseline([no_ip, no_ip, no_ip])
