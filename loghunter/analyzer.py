@@ -17,6 +17,8 @@ from loghunter.detector import (
     detect_privileged_account_usage,
 )
 from loghunter.models import Finding, LogEvent
+from loghunter.custom_rules import CustomRule, evaluate_custom_rules
+from loghunter.threat_intel import detect_ip_reputation_matches
 
 
 def summarize_events(events: Iterable[LogEvent]) -> dict[str, int]:
@@ -27,6 +29,8 @@ def summarize_events(events: Iterable[LogEvent]) -> dict[str, int]:
 def analyze_events(
     events: Iterable[LogEvent],
     config: DetectionConfig = DEFAULT_CONFIG,
+    custom_rules: list[CustomRule] | None = None,
+    ip_intel: tuple[str, dict[str, dict]] | None = None,
 ) -> tuple[dict[str, int], list[Finding]]:
     """Summarize events and run Linux, Windows, and cross-platform detection rules."""
     materialized = list(events)
@@ -41,5 +45,9 @@ def analyze_events(
     findings.extend(detect_cross_platform_account_attack(materialized, config))
     findings.extend(detect_unusual_login_hours(materialized, config))
     findings.extend(detect_privileged_account_usage(materialized, config))
+    if custom_rules:
+        findings.extend(evaluate_custom_rules(materialized, custom_rules))
+    if ip_intel:
+        findings.extend(detect_ip_reputation_matches(materialized, *ip_intel))
     findings.sort(key=lambda finding: (finding.rule_id, finding.source_ip or ""))
     return summarize_events(materialized), findings
