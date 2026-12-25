@@ -19,9 +19,11 @@
 - [x] Identify failed and successful SSH authentication events.
 - [x] Extract source IP addresses and usernames where present.
 - [x] Detect repeated failures from one source IP within a configurable time window.
+- [x] Correlate repeated failures against one username across source IPs.
+- [x] Detect successful authentication after repeated failures for the same IP and username.
+- [x] Detect distributed brute-force patterns across multiple source IPs targeting one username.
 - [x] Include rule identifiers, severity, and explanatory evidence in findings.
-- [ ] Add username-based correlation and successful-login-after-failure detection.
-- [ ] Add tests for distributed and edge-case authentication patterns.
+- [x] Add synthetic tests for correlation, distributed activity, and edge cases.
 
 ## Milestone 3 — Analysis and reporting
 
