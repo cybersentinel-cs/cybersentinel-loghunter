@@ -18,7 +18,7 @@ def write_csv_report(data: dict[str, Any], destination: Path) -> None:
     target = Path(destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     findings = data.get("findings", [])
-    fieldnames = ["rule_id", "severity", "title", "description", "source_ip", "event_count"]
+    fieldnames = ["rule_id", "severity", "risk_score", "risk_level", "title", "description", "source_ip", "event_count"]
     with target.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
@@ -37,7 +37,10 @@ def write_text_report(data: dict[str, Any], destination: Path) -> None:
     for finding in data.get("findings", []):
         lines.append(
             f"- [{finding.get('severity', 'unknown').upper()}] "
-            f"{finding.get('title', 'Untitled')} ({finding.get('source_ip') or 'unknown source'})"
+            f"[{finding.get('risk_level', 'unknown').upper()} "
+            f"{finding.get('risk_score', 0)}/100] "
+            f"{finding.get('title', 'Untitled')} "
+            f"({finding.get('source_ip') or 'unknown source'})"
         )
         lines.append(f"  {finding.get('description', '')}")
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
