@@ -17,6 +17,7 @@ class LogEvent:
     username: Optional[str] = None
     event_type: str = "unknown"
     source_file: Optional[str] = None
+    event_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
