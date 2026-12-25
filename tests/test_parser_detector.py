@@ -12,7 +12,7 @@ from loghunter.detector import (
     detect_username_targeting,
 )
 from loghunter.models import LogEvent
-from loghunter.parser import parse_file
+from loghunter.parser import parse_file, parse_line
 
 
 def make_event(offset, event_type, source_ip="198.51.100.7", username="alice"):
@@ -212,3 +212,22 @@ def test_distributed_brute_force_ignores_attempts_outside_window():
 def test_detection_rejects_non_integer_thresholds():
     with pytest.raises(ValueError, match="positive integers"):
         detect_brute_force([], DetectionConfig(5, 300, username_failed_login_threshold=2.5))
+
+
+
+def test_parse_line_returns_normalized_event():
+    event = parse_line(
+        "Dec 25 10:00:00 lab-host sshd[123]: Failed password for alice "
+        "from 192.0.2.10 port 51422 ssh2",
+        "auth.log",
+    )
+
+    assert event is not None
+    assert event.event_type == "auth_failed"
+    assert event.username == "alice"
+    assert event.source_ip == "192.0.2.10"
+    assert event.source_file == "auth.log"
+
+
+def test_parse_line_returns_none_for_unrecognized_record():
+    assert parse_line("unrecognized input") is None
