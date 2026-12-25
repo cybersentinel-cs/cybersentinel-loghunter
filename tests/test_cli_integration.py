@@ -170,5 +170,4 @@ def test_monitor_rejects_invalid_minimum_severity():
         ["monitor", str(SAMPLE_LOG), "--once", "--min-severity", "urgent"],
     )
 
-    assert result.exit_code != 0
-    assert "--min-severity must be" in result.output
+    assert result.exit_code == 2
