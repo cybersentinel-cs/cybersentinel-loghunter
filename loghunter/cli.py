@@ -214,7 +214,8 @@ def analyze(
 ) -> None:
     """Analyze logs with optional filters, custom rules, intelligence, and behavior baseline."""
     data = _report_data(
-        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed, baseline_file
+        file, since, until, username, source_ip, severity, rules_file,
+        ip_reputation_feed, baseline_file
     )
     console.print(f"[bold]Analyzed:[/bold] {file}")
     console.print(f"Total parsed events after filters: {data['total_events']}")
@@ -245,7 +246,9 @@ def analyze(
 
 @app.command()
 def baseline(
-    file: Path = typer.Argument(..., exists=True, readable=True, help="Trusted historical log file."),
+    file: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Trusted historical log file."
+    ),
     output: Path = typer.Option(Path("config/behavior-baseline.json"), "--output", "-o"),
 ) -> None:
     """Build a local account source-IP baseline from trusted historical logons."""
@@ -311,7 +314,8 @@ def report(
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
     data = _report_data(
-        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed, baseline_file
+        file, since, until, username, source_ip, severity, rules_file,
+        ip_reputation_feed, baseline_file
     )
     destination = output
     if output == Path("reports/loghunter-report.json") and selected_format != "json":
