@@ -1,39 +1,29 @@
 # CyberSentinel LogHunter
 
-**A modular, local-first security log analyzer for Linux authentication and system logs.**
+**A local-first security log analyzer for Linux authentication logs.**
 
-CyberSentinel LogHunter helps defenders inspect log files, identify suspicious authentication patterns, investigate repeated failed logins, and export structured findings.
+CyberSentinel LogHunter parses supported Linux syslog and SSH authentication records, summarizes authentication activity, detects repeated failed logins from a source IP, and exports analysis reports.
 
-> **Project status:** Initial architecture and development scaffold. Detection capabilities are being implemented incrementally.
+> **Project status:** Core parsing, brute-force detection, analysis, CLI reporting, and automated CI are implemented. Live monitoring and Windows event-log support are not implemented yet.
 
-## Goals
+## Current capabilities
 
-- Parse common Linux authentication and system log formats.
-- Identify repeated failed authentication attempts and related indicators.
-- Group events by source IP and time window.
-- Produce human-readable and machine-readable reports.
-- Support offline, local analysis by default.
-- Provide a clear CLI suitable for SOC workflows and system administration.
+- Parse common syslog-style and ISO-timestamped Linux records.
+- Extract timestamps, hostnames, services, usernames, and source IP addresses.
+- Classify authentication failures, successful authentications, sudo events, and unknown events.
+- Detect repeated failed authentication attempts from one source IP within a configurable time window.
+- Display event summaries and findings in the terminal.
+- Export JSON, CSV, and plain-text reports.
+- Process files locally; log contents are not uploaded by the tool.
 
-## Planned commands
+The initial brute-force rule uses a default threshold of five failed logins within 300 seconds. A finding is an investigation lead, not proof of compromise.
 
-```bash
-cs-loghunter analyze /var/log/auth.log
-cs-loghunter detect brute-force /var/log/auth.log
-cs-loghunter analyze /var/log/auth.log --show-ips
-cs-loghunter report /var/log/auth.log --format json
-cs-loghunter monitor /var/log/auth.log
-```
+## Requirements
 
-Commands will become available as their corresponding modules are implemented.
+- Python 3.10 or newer.
+- Linux authentication or syslog files in a supported format.
 
-## Supported platforms
-
-The initial release targets Linux log formats (including Debian/Ubuntu `auth.log` and common syslog records). Windows event log support is planned for a later milestone.
-
-## Quick start (development)
-
-Requires Python 3.10 or newer.
+## Installation
 
 ```bash
 git clone https://github.com/cybersentinel-cs/cybersentinel-loghunter.git
@@ -41,28 +31,77 @@ cd cybersentinel-loghunter
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -e ".[dev]"
-cs-loghunter --help
+python -m pip install .
 ```
+
+For development and tests:
+
+```bash
+python -m pip install -e ".[dev]"
+pytest
+ruff check . --select E,F
+```
+
+## Usage
+
+Analyze a log file:
+
+```bash
+cs-loghunter analyze samples/auth.log
+```
+
+Display source IP addresses in findings:
+
+```bash
+cs-loghunter analyze samples/auth.log --show-ips
+```
+
+Run the brute-force detection rule:
+
+```bash
+cs-loghunter detect brute-force samples/auth.log
+```
+
+Generate reports:
+
+```bash
+cs-loghunter report samples/auth.log --format json --output reports/analysis.json
+cs-loghunter report samples/auth.log --format csv --output reports/analysis.csv
+cs-loghunter report samples/auth.log --format txt --output reports/analysis.txt
+```
+
+Show CLI help and version:
+
+```bash
+cs-loghunter --help
+cs-loghunter --version
+```
+
+The monitor command is reserved for a future release and currently displays an implementation notice.
+
+## Detection limitations
+
+- The current rule groups failed authentication events by source IP. It does not yet correlate usernames, successful logins after failures, or distributed attacks across multiple IP addresses.
+- Events without a valid timestamp or source IP cannot contribute to the brute-force threshold.
+- Syslog timestamps without a year are interpreted using the current local year.
+- Log formats vary by distribution and service; unrecognized records are skipped.
 
 ## Project structure
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module boundaries and [docs/ROADMAP.md](docs/ROADMAP.md) for planned milestones.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities and [docs/ROADMAP.md](docs/ROADMAP.md) for planned work.
 
 ## Safety and privacy
 
-- Log files are read locally; the tool does not upload log contents.
-- Treat detections as investigation leads, not proof of compromise.
-- Protect reports because logs may contain usernames, IP addresses, hostnames, and other sensitive data.
-- Only analyze systems and logs you are authorized to access.
+- Analyze only systems and logs you are authorized to access.
+- Log files are read locally; the tool does not upload their contents.
+- Reports may contain usernames, IP addresses, hostnames, and other sensitive data. Store and share them carefully.
+- Treat findings as indicators requiring investigation, not definitive proof of malicious activity.
 
-## Development
+## Continuous integration
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Tests are run with:
+GitHub Actions runs the automated test suite on Python 3.10, 3.11, 3.12, and 3.13. Ruff checks Python error and correctness rules on Python 3.11.
 
-```bash
-pytest
-```
+See the [workflow runs](https://github.com/cybersentinel-cs/cybersentinel-loghunter/actions).
 
 ## License
 
