@@ -114,11 +114,11 @@ cs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.j
 
 The detector flags successful Linux or Windows logons for known accounts when the source IP is absent from the baseline. Accounts absent from the baseline, events without a username or source IP, and accounts with fewer than three historical successes do not generate this finding. This is a novelty signal, not a maliciousness verdict; validate VPNs, proxies, DHCP, cloud egress, asset changes, and approved travel. Baselines contain account names and IP addresses: protect them as sensitive security data and regenerate them deliberately after material environment changes.
 
-## 9. MITRE ATT&CK mapping
+## 7. MITRE ATT&CK mapping
 
 Supported findings include ATT&CK technique IDs, names, tactics, and official links in JSON and CSV reports. The registry is a static, version-labelled Enterprise ATT&CK metadata snapshot. It maps only rule behaviors with a defensible relationship; unsupported custom rules and ambiguous rules remain unmapped. ATT&CK mapping helps structure investigation and does not establish that an adversary technique occurred.
 
-## 10. Filter an investigation
+## 8. Filter an investigation
 
 ## 9. Export reports
 
