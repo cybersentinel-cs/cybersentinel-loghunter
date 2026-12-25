@@ -231,3 +231,27 @@ def test_parse_line_returns_normalized_event():
 
 def test_parse_line_returns_none_for_unrecognized_record():
     assert parse_line("unrecognized input") is None
+
+
+def test_parse_pam_authentication_failure_with_rhost_and_user_fields():
+    event = parse_line(
+        "Dec 25 10:00:00 debian-host sshd[321]: "
+        "pam_unix(sshd:auth): authentication failure; "
+        "logname= uid=0 euid=0 tty=ssh ruser= rhost=192.0.2.44 user=alice"
+    )
+
+    assert event is not None
+    assert event.event_type == "auth_failed"
+    assert event.username == "alice"
+    assert event.source_ip == "192.0.2.44"
+
+
+def test_parse_sudo_service_event():
+    event = parse_line(
+        "Dec 25 10:00:00 ubuntu-host sudo[321]: alice : TTY=pts/0 ; "
+        "PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id"
+    )
+
+    assert event is not None
+    assert event.service == "sudo"
+    assert event.event_type == "sudo"
