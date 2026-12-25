@@ -64,7 +64,45 @@ Thresholds and login-hour boundaries can be adjusted through the DetectionConfig
 - Unusual-hours detection examines successful Linux and Windows logons only. Its default allowed interval is 06:00–22:00 UTC; successful logons outside it produce a medium-severity finding. Configure the UTC interval to match the environment and investigate legitimate shifts, service accounts, and timezone differences. Explicitly zoned timestamps are normalized to UTC; timezone-less records retain their recorded wall-clock hour, so normalize those sources to UTC before relying on this rule.
 - Privileged-use detection groups Linux sudo and Windows Event ID 4672 events by exact username. Three or more events within five minutes produce a high-severity finding by default. Windows Event ID 4672 records special privileges assigned to a logon; it does not prove that a privileged command was executed. The rule does not decide whether an action was authorized; review surrounding audit records.
 
-## 4. Filter an investigation
+## 4. Custom detection rules
+
+Custom rules are optional JSON configuration; built-in rules remain enabled. Copy [config/custom-rules.example.json](../config/custom-rules.example.json), edit it, and pass the file to analyze or report:
+
+~~~bash
+cs-loghunter analyze /var/log/auth.log --rules-file config/custom-rules.json
+cs-loghunter report /var/log/auth.log --rules-file config/custom-rules.json --format json
+~~~
+
+Schema version 1 supports these required fields:
+
+| Field | Meaning |
+|---|---|
+| rule_id | Unique identifier beginning with CUSTOM- |
+| title | Short finding title |
+| event_type | Exact normalized LogEvent event type |
+| threshold | Number of matching events required |
+| window_seconds | Rolling window from 1 to 86400 seconds |
+| group_by | source_ip, username, or event_type |
+| severity | low, medium, high, or critical |
+
+A maximum of 100 rules is accepted. Unknown fields, duplicate IDs, invalid thresholds, and unsupported grouping keys are rejected. Rules do not execute code or arbitrary expressions. Custom rule risk scores use a severity-based heuristic.
+
+## 5. Opt-in local IP reputation feed
+
+Threat-intelligence matching is disabled unless you supply a feed:
+
+~~~bash
+cs-loghunter analyze /var/log/auth.log --ip-reputation-feed intel/ip-reputation.json
+cs-loghunter report /var/log/auth.log --ip-reputation-feed intel/ip-reputation.json --output reports/intel.json
+~~~
+
+The JSON feed must contain schema_version 1, a source name, and an indicators array. Each indicator contains an IP address and may include confidence (0–100), tags, and last_seen. Only globally routable IP addresses are accepted; private, loopback, link-local, multicast, and documentation-only ranges are rejected. The feed is limited to 5 MB and 100000 indicators.
+
+A match creates THREAT-INTEL-IP-MATCH-001 and records the feed source and indicator metadata in the finding. Confidence of 75 or higher produces high severity; lower confidence produces medium severity. A match is an investigation lead, not proof that the IP is malicious. Check the provider's data freshness, false-positive rate, licensing, and attribution requirements.
+
+The feed is local and loaded once per analysis run. LogHunter does not make external requests, send log contents to a provider, or refresh feeds automatically. Acquire and update feeds through a trusted process outside LogHunter. Replace the placeholder in [intel/ip-reputation.example.json](../intel/ip-reputation.example.json) with a real public indicator before using it.
+
+## 6. Filter an investigation
 
 The analyze and report commands accept:
 
