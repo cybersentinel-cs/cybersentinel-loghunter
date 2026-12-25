@@ -95,6 +95,6 @@ def parse_file(path: Path) -> Iterator[LogEvent]:
     source = Path(path)
     with source.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
-            event = parse_line(line.rstrip("\\r\\n"), str(source))
+            event = parse_line(line.rstrip("\r\n"), str(source))
             if event is not None:
                 yield event
