@@ -16,6 +16,9 @@ class DetectionConfig:
     windows_failed_login_threshold: int = 5
     cross_platform_failed_login_threshold: int = 6
     cross_platform_min_events_per_platform: int = 1
+    unusual_login_start_hour_utc: int = 6
+    unusual_login_end_hour_utc: int = 22
+    privileged_use_threshold: int = 3
 
 
 DEFAULT_CONFIG = DetectionConfig()
