@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import ipaddress
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -95,6 +96,11 @@ def load_behavioral_baseline(path: Path) -> dict[str, Any]:
             raise ValueError(f"Invalid source_ips for account {username!r}.")
         if len(ips) != len(set(ips)):
             raise ValueError(f"Duplicate source IP in baseline account {username!r}.")
+        try:
+            for ip in ips:
+                ipaddress.ip_address(ip)
+        except ValueError as exc:
+            raise ValueError(f"Invalid source IP in baseline account {username!r}.") from exc
     return data
 
 
