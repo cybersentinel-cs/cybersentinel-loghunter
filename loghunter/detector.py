@@ -17,7 +17,10 @@ def _validate_config(config: DetectionConfig) -> None:
         config.distributed_failed_login_threshold,
         config.distributed_min_source_ips,
     )
-    if any(not isinstance(value, int) or isinstance(value, bool) or value < 1 for value in thresholds):
+    if any(
+        not isinstance(value, int) or isinstance(value, bool) or value < 1
+        for value in thresholds
+    ):
         raise ValueError("Detection thresholds must be positive integers.")
 
 
