@@ -1,0 +1,29 @@
+"""Heuristic risk scoring for detected security findings."""
+
+from loghunter.models import Finding
+
+_RULE_BASE_SCORES = {
+    "SSH-BRUTE-FORCE-001": 35,
+    "SSH-BRUTE-FORCE-002": 25,
+    "SSH-AUTH-SUCCESS-AFTER-FAILURES-001": 70,
+    "SSH-DISTRIBUTED-BRUTE-FORCE-001": 60,
+}
+
+
+def risk_level(score: int) -> str:
+    """Map a numeric score to a human-readable risk band."""
+    if score >= 75:
+        return "critical"
+    if score >= 50:
+        return "high"
+    if score >= 25:
+        return "medium"
+    return "low"
+
+
+def score_finding(finding: Finding) -> dict[str, int | str]:
+    """Return a bounded heuristic score; this is not a probability of compromise."""
+    base_score = _RULE_BASE_SCORES.get(finding.rule_id, 10)
+    volume_bonus = min(max(finding.event_count, 0), 10) * 2
+    score = min(100, base_score + volume_bonus)
+    return {"risk_score": score, "risk_level": risk_level(score)}
