@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from loghunter.analyzer import analyze_events
 from loghunter.parser import parse_file
 
 
@@ -55,7 +56,7 @@ def test_parse_windows_security_xml_events(tmp_path):
 
     assert len(events) == 3
     assert events[0].event_id == "4625"
-    assert events[0].event_type == "auth_failed"
+    assert events[0].event_type == "windows_auth_failed"
     assert events[0].username == "alice"
     assert events[0].source_ip == "192.0.2.55"
     assert events[0].timestamp == datetime(2026, 12, 25, 10, 0)
@@ -63,11 +64,11 @@ def test_parse_windows_security_xml_events(tmp_path):
     assert events[0].source_file == str(source)
 
     assert events[1].event_id == "4624"
-    assert events[1].event_type == "auth_success"
+    assert events[1].event_type == "windows_auth_success"
     assert events[1].source_ip == "198.51.100.8"
 
     assert events[2].event_id == "4672"
-    assert events[2].event_type == "privilege_use"
+    assert events[2].event_type == "windows_privilege_use"
     assert events[2].username == "administrator"
 
 
@@ -84,3 +85,13 @@ def test_windows_xml_unknown_event_is_preserved(tmp_path):
     assert len(events) == 1
     assert events[0].event_id == "9999"
     assert events[0].event_type == "unknown"
+
+
+
+def test_windows_events_do_not_trigger_ssh_detection_rules(tmp_path):
+    source = tmp_path / "security-events.xml"
+    source.write_text(WINDOWS_EVENTS, encoding="utf-8")
+
+    _, findings = analyze_events(list(parse_file(source)))
+
+    assert findings == []
