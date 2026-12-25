@@ -43,11 +43,11 @@ def test_report_command_writes_json(tmp_path):
 def test_analyze_filters_by_source_ip_and_username():
     result = runner.invoke(
         app,
-        ["analyze", str(SAMPLE_LOG), "--ip", "198.51.100.23", "--username", "invalid-user"],
+        ["analyze", str(SAMPLE_LOG), "--ip", "198.51.100.23", "--username", "admin"],
     )
 
     assert result.exit_code == 0
-    assert "Total parsed events after filters: 5" in result.stdout
+    assert "Total parsed events after filters: 1" in result.stdout
 
 
 def test_analyze_rejects_invalid_severity():
