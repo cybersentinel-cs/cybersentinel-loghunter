@@ -131,7 +131,7 @@ Adjust the polling interval (minimum 0.1 seconds):
 cs-loghunter monitor /var/log/auth.log --interval 0.5
 ```
 
-Monitoring keeps a bounded in-memory history of recent events so multi-event detection rules can correlate activity. Findings are emitted when their observed event count increases. The process can be stopped with `Ctrl+C`.
+Monitoring keeps a bounded in-memory history of recent events so multi-event detection rules can correlate activity. Each active detection condition is reported once; the alert can fire again after the condition expires and later recurs. The process can be stopped with `Ctrl+C`.
 
 ## Detection limitations
 
