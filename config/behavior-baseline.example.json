@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25T00:00:00+00:00",
+  "minimum_events": 3,
+  "accounts": {
+    "analyst": {
+      "successful_logins": 3,
+      "source_ips": [
+        "192.0.2.44"
+      ]
+    }
+  }
+}
