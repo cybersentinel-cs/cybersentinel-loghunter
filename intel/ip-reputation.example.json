@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "source": "Replace with your trusted threat-intelligence source",
+  "indicators": [
+    {
+      "ip": "YOUR_PUBLIC_INDICATOR_IP",
+      "confidence": 85,
+      "tags": ["replace-me"],
+      "last_seen": "2026-12-25"
+    }
+  ]
+}
