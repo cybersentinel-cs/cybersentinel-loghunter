@@ -9,6 +9,7 @@ from pathlib import Path
 from collections.abc import Iterator
 
 from loghunter.models import LogEvent
+from loghunter.windows_parser import parse_windows_xml_file
 
 _SYSLOG_RE = re.compile(
     r"^(?P<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
@@ -22,8 +23,8 @@ _ISO_RE = re.compile(
 )
 _IP_RE = re.compile(r"\b(?:from|for)\s+(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,})\b")
 _USER_RE = re.compile(r"(?:for|user)\s+(?:invalid user\s+)?(?P<user>[\w.@-]+)")
-_FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN", re.IGNORECASE)
-_SUCCESS_RE = re.compile(r"Accepted (?:password|publickey)|session opened for user", re.I)
+_FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN|PAM.*authentication error", re.IGNORECASE)
+_SUCCESS_RE = re.compile(r"Accepted (?:password|publickey|keyboard-interactive)|session opened for user", re.I)
 
 
 def _parse_timestamp(match: re.Match[str]) -> datetime | None:
@@ -93,6 +94,9 @@ def parse_file(path: Path) -> Iterator[LogEvent]:
     Unrecognized lines are skipped. The parser never executes content from logs.
     """
     source = Path(path)
+    if source.suffix.lower() == ".xml":
+        yield from parse_windows_xml_file(source)
+        return
     with source.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
             event = parse_line(line.rstrip("\r\n"), str(source))
