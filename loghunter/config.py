@@ -13,6 +13,9 @@ class DetectionConfig:
     success_after_failures_threshold: int = 3
     distributed_failed_login_threshold: int = 10
     distributed_min_source_ips: int = 3
+    windows_failed_login_threshold: int = 5
+    cross_platform_failed_login_threshold: int = 6
+    cross_platform_min_events_per_platform: int = 1
 
 
 DEFAULT_CONFIG = DetectionConfig()
