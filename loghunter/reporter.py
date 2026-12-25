@@ -18,7 +18,16 @@ def write_csv_report(data: dict[str, Any], destination: Path) -> None:
     target = Path(destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     findings = data.get("findings", [])
-    fieldnames = ["rule_id", "severity", "risk_score", "risk_level", "title", "description", "source_ip", "event_count"]
+    fieldnames = [
+        "rule_id",
+        "severity",
+        "risk_score",
+        "risk_level",
+        "title",
+        "description",
+        "source_ip",
+        "event_count",
+    ]
     with target.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
@@ -33,7 +42,12 @@ def write_text_report(data: dict[str, Any], destination: Path) -> None:
     lines = ["CyberSentinel LogHunter Report", "=" * 30, "", "Event summary:"]
     for event_type, count in sorted(data.get("summary", {}).items()):
         lines.append(f"- {event_type}: {count}")
-    lines.extend(["", f"Findings: {len(data.get('findings', []))}"])
+    assessment = data.get("risk_assessment", {"risk_score": 0, "risk_level": "low"})
+    lines.extend([
+        "",
+        f"Overall risk: {assessment['risk_level'].upper()} ({assessment['risk_score']}/100)",
+        f"Findings: {len(data.get('findings', []))}",
+    ])
     for finding in data.get("findings", []):
         lines.append(
             f"- [{finding.get('severity', 'unknown').upper()}] "
