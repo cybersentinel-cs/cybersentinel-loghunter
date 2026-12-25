@@ -25,7 +25,10 @@ def load_ip_reputation_feed(path: str | Path) -> tuple[str, dict[str, dict]]:
         raise ValueError("IP reputation feed must use schema_version 1.")
     source = document.get("source")
     indicators = document.get("indicators")
-    if not isinstance(source, str) or not source.strip() or len(source) > 120:
+    if (
+        not isinstance(source, str) or not source.strip()
+        or len(source) > 120 or not source.isprintable()
+    ):
         raise ValueError("IP reputation feed must declare a source name.")
     if not isinstance(indicators, list) or len(indicators) > _MAX_INDICATORS:
         raise ValueError("IP reputation feed must contain at most 100000 indicators.")
@@ -51,12 +54,16 @@ def load_ip_reputation_feed(path: str | Path) -> tuple[str, dict[str, dict]]:
         tags = item.get("tags", [])
         if (
             not isinstance(tags, list) or len(tags) > 20
-            or any(not isinstance(tag, str) or len(tag) > 40 for tag in tags)
+            or any(
+                not isinstance(tag, str) or len(tag) > 40 or not tag.isprintable()
+                for tag in tags
+            )
         ):
             raise ValueError(f"Invalid tags at indicator {index}.")
         last_seen = item.get("last_seen")
         if last_seen is not None and (
             not isinstance(last_seen, str) or len(last_seen) > 40
+            or not last_seen.isprintable()
         ):
             raise ValueError(f"Invalid last_seen value at indicator {index}.")
         normalized = str(address)
