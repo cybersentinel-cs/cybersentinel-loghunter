@@ -24,7 +24,7 @@ def test_detect_command_reports_brute_force():
     result = runner.invoke(app, ["detect", "brute-force", str(SAMPLE_LOG)])
 
     assert result.exit_code == 0
-    assert "Possible SSH brute-force activity" in result.stdout
+    assert "Repeated failed authentication attempts" in result.stdout
 
 
 def test_report_command_writes_json(tmp_path):
