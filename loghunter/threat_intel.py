@@ -18,7 +18,7 @@ def load_ip_reputation_feed(path: str | Path) -> tuple[str, dict[str, dict]]:
         if feed_path.stat().st_size > _MAX_FEED_BYTES:
             raise ValueError("IP reputation feed exceeds the 5 MB size limit.")
         document = json.loads(feed_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not load IP reputation feed: {exc}") from exc
 
     if not isinstance(document, dict) or document.get("schema_version") != 1:
@@ -35,6 +35,8 @@ def load_ip_reputation_feed(path: str | Path) -> tuple[str, dict[str, dict]]:
         if not isinstance(item, dict) or set(item) - {"ip", "confidence", "tags", "last_seen"}:
             raise ValueError(f"Invalid indicator object at index {index}.")
         try:
+            if not isinstance(item.get("ip"), str):
+                raise ValueError("IP indicators must be strings.")
             address = ipaddress.ip_address(item["ip"])
         except (KeyError, ValueError, TypeError) as exc:
             raise ValueError(f"Invalid IP address at indicator {index}.") from exc
