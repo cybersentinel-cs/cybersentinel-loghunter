@@ -2,21 +2,33 @@
 
 **A local-first security log analyzer for Linux authentication logs.**
 
-CyberSentinel LogHunter parses supported Linux syslog and SSH authentication records, summarizes authentication activity, detects repeated failed logins from a source IP, and exports analysis reports.
+CyberSentinel LogHunter parses supported Linux syslog and SSH authentication records, summarizes authentication activity, detects suspicious authentication patterns, and exports analysis reports.
 
-> **Project status:** Core parsing, brute-force detection, analysis, CLI reporting, and automated CI are implemented. Live monitoring and Windows event-log support are not implemented yet.
+> **Project status:** Linux parsing, four SSH authentication detection rules, analysis, CLI reporting, automated tests, and CI are implemented. Live monitoring and Windows event-log support are not implemented yet.
 
 ## Current capabilities
 
 - Parse common syslog-style and ISO-timestamped Linux records.
 - Extract timestamps, hostnames, services, usernames, and source IP addresses.
 - Classify authentication failures, successful authentications, sudo events, and unknown events.
-- Detect repeated failed authentication attempts from one source IP within a configurable time window.
+- Detect repeated failed logins from one source IP.
+- Correlate repeated failures against one username across source IPs.
+- Detect a successful login after repeated failures from the same source IP against the same username.
+- Detect distributed brute-force patterns involving multiple source IPs targeting one username.
 - Display event summaries and findings in the terminal.
 - Export JSON, CSV, and plain-text reports.
 - Process files locally; log contents are not uploaded by the tool.
 
-The initial brute-force rule uses a default threshold of five failed logins within 300 seconds. A finding is an investigation lead, not proof of compromise.
+## Detection rules
+
+| Rule ID | Purpose | Default threshold |
+|---|---|---|
+| `SSH-BRUTE-FORCE-001` | Repeated failures from one source IP | 5 failures / 300 seconds |
+| `SSH-BRUTE-FORCE-002` | Repeated failures against one username | 5 failures / 300 seconds |
+| `SSH-AUTH-SUCCESS-AFTER-FAILURES-001` | Successful login after failures for the same IP and username | 3 failures / 300 seconds |
+| `SSH-DISTRIBUTED-BRUTE-FORCE-001` | Multiple IPs targeting one username | 10 failures from at least 3 IPs / 300 seconds |
+
+Thresholds are configurable through the `DetectionConfig` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives.
 
 ## Requirements
 
@@ -56,7 +68,7 @@ Display source IP addresses in findings:
 cs-loghunter analyze samples/auth.log --show-ips
 ```
 
-Run the brute-force detection rule:
+Run the brute-force detection command:
 
 ```bash
 cs-loghunter detect brute-force samples/auth.log
@@ -81,10 +93,13 @@ The monitor command is reserved for a future release and currently displays an i
 
 ## Detection limitations
 
-- The current rule groups failed authentication events by source IP. It does not yet correlate usernames, successful logins after failures, or distributed attacks across multiple IP addresses.
-- Events without a valid timestamp or source IP cannot contribute to the brute-force threshold.
+- Username correlation requires an extracted username and a valid timestamp.
+- The post-failure success rule requires matching source IP and username; activity spread across changing IPs is not correlated by this rule.
+- Distributed detection requires both a username and source IP for each contributing failure.
+- Events without the required timestamp, username, or source IP cannot contribute to the relevant rule.
 - Syslog timestamps without a year are interpreted using the current local year.
 - Log formats vary by distribution and service; unrecognized records are skipped.
+- Detection thresholds are heuristic and should be tuned to the environment to manage false positives and false negatives.
 
 ## Project structure
 
