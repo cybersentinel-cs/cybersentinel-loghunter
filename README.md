@@ -32,6 +32,21 @@ CyberSentinel LogHunter parses supported Linux syslog and SSH authentication rec
 
 Thresholds are configurable through the `DetectionConfig` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration to avoid repeatedly rescanning the same event history on large inputs.
 
+## Risk scoring
+
+Each finding receives a heuristic risk score from 0 to 100 and a risk band:
+
+| Score | Risk band |
+| ---: | --- |
+| 0–24 | Low |
+| 25–49 | Medium |
+| 50–74 | High |
+| 75–100 | Critical |
+
+Scores combine a rule-specific baseline with a bounded event-volume bonus. The overall assessment reports the highest individual finding score to avoid double-counting correlated detections. Scores are prioritization aids, not probabilities of compromise or proof of a successful attack.
+
+Risk scores and bands are included in JSON, CSV, and TXT reports and displayed during terminal analysis.
+
 ## Requirements
 
 - Python 3.10 or newer.
