@@ -2,44 +2,57 @@
 
 ## Design principles
 
-CyberSentinel LogHunter uses a modular pipeline. Each layer has a narrow responsibility so parsers, detection rules, and output formats can evolve independently.
+CyberSentinel LogHunter uses a modular pipeline. Parsers normalize source records; the analyzer invokes platform-specific and cross-platform rules; reporters serialize findings.
 
 ## Data flow
 
-```text
-Log file
-   |
-   v
-Parser ----> Normalized LogEvent objects
-   |
-   v
-Analyzer --> Statistics and event summaries
-   |
-   v
-Detector --> Findings with rule IDs and severity
-   |
-   v
-Reporter --> JSON / CSV / TXT output
-   |
-   v
-CLI -------> Human-readable terminal output
-```
+~~~text
+Linux syslog/PAM ----\
+                     +--> Normalized LogEvent objects
+Windows Event XML --/              |
+                                    v
+                              Analyzer
+                                    |
+                    +---------------+----------------+
+                    |               |                |
+                 Linux rules    Windows rules   Cross-platform
+                    |               |             correlation
+                    +---------------+----------------+
+                                    |
+                                    v
+                               Findings
+                                    |
+                                    v
+                           JSON / CSV / TXT
+~~~
 
 ## Modules
 
-- `cli.py`: command-line interface and user-facing options.
-- `parser.py`: Linux syslog/PAM parsing and input-format dispatch.
-- `windows_parser.py`: streaming parser for Windows Event Viewer XML exports.
-- `models.py`: normalized event and finding data structures.
-- `analyzer.py`: statistics and analysis orchestration.
-- `detector.py`: deterministic security detection rules.
-- `reporter.py`: report serialization.
-- `config.py`: thresholds and runtime configuration.
+- cli.py: command-line interface and user-facing options.
+- parser.py: Linux syslog/PAM parsing and input-format dispatch.
+- windows_parser.py: streaming parser for Windows Event Viewer XML exports.
+- models.py: normalized event and finding data structures.
+- analyzer.py: statistics and orchestration of all detection families.
+- detector.py: deterministic Linux, Windows, and cross-platform rules.
+- reporter.py: report serialization.
+- config.py: configurable detection thresholds.
 
-## Initial scope
+## Detection families
 
-The parser supports common Linux syslog/PAM authentication records and Windows Security Event Viewer XML exports. Windows event IDs 4624, 4625, 4672, 4771, and 4776 are normalized where relevant. Raw EVTX binary files and Event Viewer CSV exports are not currently supported. Parsers must preserve source context, tolerate unrecognized records, and never execute log content. Detection rules must document their assumptions and thresholds.
+### Linux
+
+SSH rules operate only on normalized Linux event types such as auth_failed and auth_success.
+
+### Windows
+
+Windows rules operate only on windows_auth_failed and windows_auth_success. The importer currently recognizes selected Event IDs, including 4624, 4625, 4672, 4771, and 4776. Raw EVTX and Event Viewer CSV are not supported.
+
+### Cross-platform
+
+The cross-platform account rule combines auth_failed and windows_auth_failed events by exact username within a rolling time window. It requires a configured total failure count and a minimum number of events from each platform. It does not resolve identity aliases, domain-qualified names, or account equivalence across identity providers. Analysts must validate that the account identifiers represent the same identity.
+
+All rules require relevant event timestamps. Rules that correlate accounts also require extracted usernames; source-IP-specific rules require valid source IP addresses.
 
 ## Privacy and security
 
-Processing is local by default. Reports can contain sensitive operational data and should be stored with restrictive permissions. The tool must not execute commands found in log messages.
+Processing is local by default. Reports can contain sensitive operational data and should be stored with restrictive permissions. Log content is treated as data and is never executed.
