@@ -33,6 +33,7 @@
 - [x] Add terminal commands for analysis, detection, and report generation.
 - [x] Add severity filters and time-range filters.
 - [x] Add exact username and source-IP filters to terminal analysis and reports.
+- [x] Add heuristic finding risk scores and overall risk assessment.
 - [ ] Improve parser coverage for additional Linux distributions and services.
 
 ## Milestone 4 — Monitoring and portability
