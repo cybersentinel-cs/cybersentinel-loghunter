@@ -1,6 +1,7 @@
 """Command-line interface for CyberSentinel LogHunter."""
 
 from datetime import datetime, timezone
+import time
 from pathlib import Path
 
 import typer
@@ -10,7 +11,7 @@ from rich.table import Table
 from loghunter import __version__
 from loghunter.analyzer import analyze_events
 from loghunter.models import Finding, LogEvent
-from loghunter.parser import parse_file
+from loghunter.parser import parse_file, parse_line
 from loghunter.risk import risk_level, score_finding
 from loghunter.reporter import write_report
 
@@ -251,11 +252,72 @@ def report(
 
 @app.command()
 def monitor(
-    file: Path = typer.Argument(..., help="Log file to follow."),
+    file: Path = typer.Argument(..., exists=True, readable=True, help="Log file to follow."),
+    interval: float = typer.Option(
+        1.0, "--interval", min=0.1, help="Polling interval in seconds (minimum 0.1)."
+    ),
+    from_start: bool = typer.Option(
+        False, "--from-start", help="Analyze existing records before following new ones."
+    ),
+    once: bool = typer.Option(
+        False, "--once", help="Process currently available records and exit."
+    ),
 ) -> None:
-    """Monitor a log file for new events (planned feature)."""
-    console.print("[yellow]Live monitoring is not implemented yet.[/yellow]")
-    console.print(f"Requested file: {file}")
+    """Follow a local log file and analyze appended authentication events."""
+    if not file.is_file():
+        raise typer.BadParameter(f"Log file does not exist: {file}")
+
+    console.print(f"[bold]Monitoring:[/bold] {file}")
+    console.print(
+        "[dim]Reading from beginning.[/dim]" if from_start
+        else "[dim]Waiting for new records at end of file.[/dim]"
+    )
+    try:
+        with file.open("r", encoding="utf-8", errors="replace") as handle:
+            if not from_start:
+                handle.seek(0, 2)
+            identity = (file.stat().st_dev, file.stat().st_ino)
+            while True:
+                try:
+                    current_stat = file.stat()
+                except FileNotFoundError:
+                    if once:
+                        break
+                    time.sleep(interval)
+                    continue
+
+                current_identity = (current_stat.st_dev, current_stat.st_ino)
+                if current_identity != identity:
+                    handle.close()
+                    handle = file.open("r", encoding="utf-8", errors="replace")
+                    identity = current_identity
+                    console.print("[yellow]Log rotation detected; following replacement file.[/yellow]")
+                elif current_stat.st_size < handle.tell():
+                    handle.seek(0)
+                    console.print("[yellow]Log truncation detected; reading from beginning.[/yellow]")
+
+                processed = False
+                for raw in handle:
+                    processed = True
+                    event = parse_line(raw.rstrip("\\r\\n"), str(file))
+                    if event is None:
+                        continue
+                    summary, findings = analyze_events([event])
+                    console.print(f"[dim]{event.event_type}[/dim] {event.message}")
+                    for finding in findings:
+                        scored = _finding_dict(finding)
+                        console.print(
+                            f"[red][{finding.severity.upper()}][/red] "
+                            f"[{scored['risk_level'].upper()} {scored['risk_score']}/100] "
+                            f"{finding.title}: {finding.description}"
+                        )
+
+                if once:
+                    break
+                if not processed:
+                    time.sleep(interval)
+    except KeyboardInterrupt:
+        console.print("\\n[yellow]Monitoring stopped by user.[/yellow]")
 
 
 if __name__ == "__main__":
