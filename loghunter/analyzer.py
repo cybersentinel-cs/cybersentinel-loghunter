@@ -19,6 +19,8 @@ from loghunter.detector import (
 from loghunter.models import Finding, LogEvent
 from loghunter.custom_rules import CustomRule, evaluate_custom_rules
 from loghunter.threat_intel import detect_ip_reputation_matches
+from loghunter.behavioral import detect_behavioral_anomalies
+from loghunter.mitre import enrich_finding
 
 
 def summarize_events(events: Iterable[LogEvent]) -> dict[str, int]:
@@ -31,6 +33,7 @@ def analyze_events(
     config: DetectionConfig = DEFAULT_CONFIG,
     custom_rules: list[CustomRule] | None = None,
     ip_intel: tuple[str, dict[str, dict]] | None = None,
+    behavioral_baseline: dict | None = None,
 ) -> tuple[dict[str, int], list[Finding]]:
     """Summarize events and run Linux, Windows, and cross-platform detection rules."""
     materialized = list(events)
@@ -49,5 +52,8 @@ def analyze_events(
         findings.extend(evaluate_custom_rules(materialized, custom_rules))
     if ip_intel:
         findings.extend(detect_ip_reputation_matches(materialized, *ip_intel))
+    if behavioral_baseline:
+        findings.extend(detect_behavioral_anomalies(materialized, behavioral_baseline))
+    findings = [enrich_finding(finding) for finding in findings]
     findings.sort(key=lambda finding: (finding.rule_id, finding.source_ip or ""))
     return summarize_events(materialized), findings
