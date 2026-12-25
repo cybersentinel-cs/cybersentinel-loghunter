@@ -27,6 +27,14 @@ def test_success_after_failures_has_high_base_risk():
     assert result == {"risk_score": 80, "risk_level": "critical"}
 
 
+def test_windows_and_cross_platform_rules_have_explicit_risk_baselines():
+    windows = score_finding(make_finding("WINDOWS-BRUTE-FORCE-001", 5))
+    cross_platform = score_finding(make_finding("CROSS-PLATFORM-AUTH-ATTACK-001", 6))
+
+    assert windows == {"risk_score": 45, "risk_level": "medium"}
+    assert cross_platform == {"risk_score": 72, "risk_level": "high"}
+
+
 def test_scores_are_capped_at_one_hundred():
     result = score_finding(make_finding("SSH-DISTRIBUTED-BRUTE-FORCE-001", 100))
 
