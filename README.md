@@ -1,14 +1,16 @@
 # CyberSentinel LogHunter
 
-**A local-first security log analyzer for Linux authentication logs.**
+**A local-first security log analyzer for Linux authentication logs and exported Windows Security Event XML.**
 
-CyberSentinel LogHunter parses supported Linux syslog and SSH authentication records, summarizes authentication activity, detects suspicious authentication patterns, and exports analysis reports.
+CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Security Event XML exports, summarizes authentication activity, detects suspicious authentication patterns, and exports analysis reports.
 
-> **Project status:** Linux parsing, four SSH authentication detection rules, analysis, CLI reporting, automated tests, and CI are implemented. Live file monitoring is implemented; Windows event-log support is not implemented yet.
+> **Project status:** Linux authentication parsing, Windows Security Event XML import, four SSH authentication detection rules, analysis, CLI reporting, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows event-log live monitoring is not included.
 
 ## Current capabilities
 
-- Parse common syslog-style and ISO-timestamped Linux records.
+- Parse common syslog-style and ISO-timestamped Linux records, including PAM authentication messages and sudo events.
+- Import Windows Security Event logs exported as XML, including failed logons (4625), successful logons (4624), privileged logons (4672), and common credential validation failures (4771/4776).
+- Preserve Windows Event IDs in normalized records and normalize timezone-aware event timestamps to UTC.
 - Extract timestamps, hostnames, services, usernames, and source IP addresses.
 - Classify authentication failures, successful authentications, sudo events, and unknown events.
 - Detect repeated failed logins from one source IP.
@@ -51,7 +53,8 @@ Risk scores and bands are included in JSON, CSV, and TXT reports and displayed d
 ## Requirements
 
 - Python 3.10 or newer.
-- Linux authentication or syslog files in a supported format.
+- Linux authentication/syslog text files, or Windows Event Viewer XML exports.
+- Windows `.evtx` binary files and Windows Event Viewer CSV exports are not parsed directly; export the Security log as XML first.
 
 ## Installation
 
@@ -74,10 +77,11 @@ ruff check . --select E,F
 
 ## Usage
 
-Analyze a log file:
+Analyze a Linux log file or a Windows Event Viewer XML export with the same command:
 
 ```bash
 cs-loghunter analyze samples/auth.log
+cs-loghunter analyze exports/windows-security.xml
 ```
 
 Display source IP addresses in findings:
@@ -154,7 +158,7 @@ The alert engine emits schema-versioned records containing a unique alert ID, UT
 - Distributed detection requires both a username and source IP for each contributing failure.
 - Events without the required timestamp, username, or source IP cannot contribute to the relevant rule.
 - Syslog timestamps without a year are interpreted using the current local year.
-- Log formats vary by distribution and service; unrecognized records are skipped.
+- Log formats vary by distribution and service; unrecognized records are skipped. Windows imports currently require Event Viewer XML exports; raw `.evtx` and CSV files are not supported. Windows live monitoring is not implemented.
 - Detection thresholds are heuristic and should be tuned to the environment to manage false positives and false negatives.
 
 ## Project structure
