@@ -1,6 +1,6 @@
 # User Guide
 
-CyberSentinel LogHunter is a local-first command-line tool for reviewing Linux authentication logs and Windows Security Event Viewer XML exports. It parses records, summarizes activity, applies configured detection rules, and writes investigation reports.
+CyberSentinel LogHunter analyzes Linux authentication logs and Windows Security Event Viewer XML exports. It runs Linux-specific, Windows-specific, and cross-platform account detection rules against normalized events.
 
 ## 1. Get help
 
@@ -12,65 +12,66 @@ cs-loghunter monitor --help
 cs-loghunter --version
 ~~~
 
-## 2. Analyze a log file
-
-Linux authentication log:
+## 2. Analyze Linux and Windows sources
 
 ~~~bash
 cs-loghunter analyze /var/log/auth.log
-~~~
-
-Some distributions use /var/log/secure. Use the path available on the system and ensure the current account can read it.
-
-Windows Security Event Viewer XML export:
-
-~~~bash
 cs-loghunter analyze exports/windows-security.xml
 ~~~
 
-The analysis displays parsed event counts, the overall heuristic risk assessment, and findings. Source IP addresses are hidden in finding output by default; show them when needed:
+Some Linux distributions use /var/log/secure. Windows XML must be exported from Event Viewer; raw .evtx and CSV files are not supported.
+
+Findings display in the terminal. Source IP addresses are hidden by default; show them when needed:
 
 ~~~bash
 cs-loghunter analyze /var/log/auth.log --show-ips
 ~~~
 
-## 3. Run brute-force detection
+## 3. Detection rules
 
-~~~bash
-cs-loghunter detect brute-force /var/log/auth.log
-~~~
+LogHunter currently runs eight rules:
 
-The current detection rules are SSH/Linux authentication rules. Windows XML import is supported, but dedicated Windows authentication detection rules are not part of this release.
-
-### Detection rules
-
-| Rule ID | What it looks for | Default threshold |
+| Rule ID | What it detects | Default threshold |
 |---|---|---|
-| SSH-BRUTE-FORCE-001 | Repeated failures from one source IP | 5 failures in 300 seconds |
-| SSH-BRUTE-FORCE-002 | Repeated failures against one username | 5 failures in 300 seconds |
-| SSH-AUTH-SUCCESS-AFTER-FAILURES-001 | A success after failures for the same IP and username | 3 failures in 300 seconds |
-| SSH-DISTRIBUTED-BRUTE-FORCE-001 | Multiple IPs targeting one username | 10 failures from at least 3 IPs in 300 seconds |
+| SSH-BRUTE-FORCE-001 | Repeated Linux failures from one IP | 5 / 300 seconds |
+| SSH-BRUTE-FORCE-002 | Repeated Linux failures against one username | 5 / 300 seconds |
+| SSH-AUTH-SUCCESS-AFTER-FAILURES-001 | Linux success after failures from same IP and username | 3 failures / 300 seconds |
+| SSH-DISTRIBUTED-BRUTE-FORCE-001 | Linux failures from multiple IPs against one username | 10 failures, 3 IPs / 300 seconds |
+| WINDOWS-BRUTE-FORCE-001 | Repeated Windows failures from one IP | 5 / 300 seconds |
+| WINDOWS-BRUTE-FORCE-002 | Repeated Windows failures against one username | 5 / 300 seconds |
+| WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures from same IP and username | 3 failures / 300 seconds |
+| CROSS-PLATFORM-AUTH-ATTACK-001 | Failures against one username across Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
 
-Thresholds are configurable through the DetectionConfig dataclass in the Python API. Findings are investigation leads, not proof of compromise.
+### Cross-platform correlation
+
+The cross-platform rule groups failed events by exact normalized username and examines a rolling time window. It triggers only when the total failure threshold is reached and the window contains failures from both Linux and Windows.
+
+Example scenario: an account named alice receives four Linux failures and two Windows failures inside five minutes. The rule creates one cross-platform finding.
+
+Important investigation caveats:
+
+- Exact username strings are compared. alice, DOMAIN\alice, and alice@example.test are not automatically treated as the same identity.
+- A matching username does not prove that two accounts belong to the same person.
+- The finding does not prove compromise. Confirm identity mappings, source systems, expected authentication flows, and surrounding events.
+- Events missing timestamps or usernames cannot contribute to this rule.
+
+Thresholds can be adjusted through the DetectionConfig dataclass in the Python API. All thresholds must be positive integers.
 
 ## 4. Filter an investigation
 
-The analyze and report commands accept the following filters:
+The analyze and report commands accept:
 
 - --since: include events at or after an ISO-8601 datetime.
 - --until: include events at or before an ISO-8601 datetime.
 - --username: exact username match.
 - --ip: exact source IP match.
-- --severity: one or more finding severities: low, medium, high, critical.
-
-Example:
+- --severity: finding severity values low, medium, high, critical.
 
 ~~~bash
-cs-loghunter analyze /var/log/auth.log \
+cs-loghunter analyze exports/windows-security.xml \
   --since "2026-12-24T00:00:00Z" \
   --until "2026-12-25T23:59:59Z" \
-  --username admin \
-  --ip 203.0.113.10 \
+  --username alice \
   --severity high,critical
 ~~~
 
@@ -78,110 +79,58 @@ Time boundaries are inclusive. Timezone-aware values are normalized to UTC. Even
 
 ## 5. Export reports
 
-JSON:
-
 ~~~bash
-cs-loghunter report /var/log/auth.log --format json --output reports/investigation.json
+cs-loghunter report /var/log/auth.log --format json --output reports/linux.json
+cs-loghunter report exports/windows-security.xml --format csv --output reports/windows.csv
+cs-loghunter report exports/windows-security.xml --format txt --output reports/windows.txt
 ~~~
 
-CSV:
-
-~~~bash
-cs-loghunter report /var/log/auth.log --format csv --output reports/investigation.csv
-~~~
-
-Plain text:
-
-~~~bash
-cs-loghunter report /var/log/auth.log --format txt --output reports/investigation.txt
-~~~
-
-The same time, username, IP, and severity filters can be applied to reports. JSON output includes metadata, event summaries, findings, risk assessment, and the selected filters.
+The same time, username, IP, and severity filters can be applied to reports.
 
 ## 6. Monitor a Linux log file
 
-Start following new records (the default behavior begins at the end of the file):
-
 ~~~bash
 cs-loghunter monitor /var/log/auth.log
-~~~
-
-Read existing content and then follow new records:
-
-~~~bash
 cs-loghunter monitor /var/log/auth.log --from-start
-~~~
-
-Process current content and exit:
-
-~~~bash
 cs-loghunter monitor /var/log/auth.log --from-start --once
-~~~
-
-Set the polling interval (minimum 0.1 seconds):
-
-~~~bash
 cs-loghunter monitor /var/log/auth.log --interval 0.5
 ~~~
 
-The monitor handles basic file rotation and truncation, retains a bounded in-memory event history, and deduplicates active detection conditions. Stop continuous monitoring with Ctrl+C.
+The default behavior follows new records from the end of the file. --from-start processes existing records first. --once processes current content and exits. Stop continuous monitoring with Ctrl+C.
 
-Live monitoring currently supports Linux text log files only. It does not subscribe to Windows Event Log channels or monitor Windows XML exports as live streams.
+Live monitoring currently supports Linux text log files only. Windows Event Log subscription and live Windows event monitoring are not implemented.
 
 ## 7. Write structured alert records
 
-Append newly triggered alerts to a JSON Lines file:
-
 ~~~bash
 cs-loghunter monitor /var/log/auth.log \
-  --alert-output reports/live-alerts.jsonl
-~~~
-
-Filter alert output by minimum severity:
-
-~~~bash
-cs-loghunter monitor /var/log/auth.log \
-  --alert-output reports/high-alerts.jsonl \
+  --alert-output reports/live-alerts.jsonl \
   --min-severity high
 ~~~
 
-JSONL stores one JSON object per line. The alert writer appends records and does not overwrite existing content. Alert records include a schema version, unique ID, UTC creation time, rule ID, severity, heuristic risk score, source context, event count, and status.
-
-Alert delivery is local-only. Email and webhook integrations are not included.
+JSONL stores one JSON object per line. Alert output is append-only and remains local. Protect alert files because they may contain usernames, hostnames, and source IP addresses. Email and webhook delivery are not included.
 
 ## 8. Understand risk scores
 
-Risk scores range from 0 to 100:
+Scores range from 0 to 100: low (0–24), medium (25–49), high (50–74), and critical (75–100). They are heuristic prioritization aids, not probabilities of compromise.
 
-| Score | Level |
-|---:|---|
-| 0–24 | Low |
-| 25–49 | Medium |
-| 50–74 | High |
-| 75–100 | Critical |
+## 9. Windows Event XML
 
-Scores are heuristic prioritization aids. They are not probabilities of compromise, and a high score is not proof that an account or host was compromised. Validate findings against surrounding logs, asset criticality, identity context, and known administrative activity.
-
-## 9. Windows Event XML notes
-
-Export the Windows Security log from Event Viewer as XML, then pass the exported .xml file to analyze or report.
-
-The importer recognizes and normalizes selected event types, including:
+The importer recognizes selected Windows Security Event IDs:
 
 - 4624: successful logon.
 - 4625: failed logon.
 - 4672: special privileges assigned to a new logon.
 - 4771 and 4776: Kerberos or credential validation failures.
 
-Other Event IDs may be retained as unknown events. Raw .evtx and CSV imports are not supported directly.
+The Windows detection rules operate on normalized event types from the imported XML. They do not imply complete coverage of every Windows logon type, domain controller event, or identity-provider flow.
 
 ## 10. Operational security
 
 - Analyze only systems and logs you are authorized to access.
-- Run with the least privilege needed to read the source files.
-- Treat logs, reports, and JSONL alerts as sensitive data; they may contain usernames, hostnames, and IP addresses.
-- Restrict report directory permissions and follow your organization's retention policy.
-- Validate findings before escalating or taking response actions.
+- Use least privilege when reading source files.
+- Treat logs, reports, and JSONL alerts as sensitive.
+- Validate findings against identity, asset, and endpoint context before escalation.
 - LogHunter processes log content locally and does not upload it.
 
-For installation steps, see [INSTALLATION.md](INSTALLATION.md). For design details, see [ARCHITECTURE.md](ARCHITECTURE.md).
+For installation, see [INSTALLATION.md](INSTALLATION.md). For design details, see [ARCHITECTURE.md](ARCHITECTURE.md).
