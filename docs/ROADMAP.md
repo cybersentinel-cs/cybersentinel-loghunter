@@ -43,9 +43,10 @@
 - [x] Integrate severity filtering and append-only JSONL alert output into live monitoring.
 - [x] Add automated coverage for alert serialization, filtering, append behavior, and CLI integration.
 - [x] Import Windows Security Event logs exported as XML, preserving Event IDs and normalized authentication fields.
-- [ ] Add packaging and release workflows.
-- [ ] Publish installation and usage documentation for end users.
+- [x] Add Python package metadata and repeatable wheel/source distribution builds.
+- [x] Add tagged GitHub Release automation with artifact validation and wheel smoke testing.
+- [x] Publish end-user installation and command usage documentation.
 
 ## Quality gates
 
-Each milestone must include automated tests, updated documentation, and clear usage examples. CI currently tests Python 3.10–3.13 and runs Ruff checks.
+Each milestone must include automated tests, updated documentation, and clear usage examples. CI tests Python 3.10–3.13 and runs Ruff checks. Release builds validate wheel and source distributions before creating a GitHub Release.
