@@ -43,6 +43,23 @@ Thresholds and UTC login-hour boundaries are configurable through the DetectionC
 
 A finding is an investigation lead, not proof of compromise. Success-after-failures rules require the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration.
 
+## Custom detection rules and IP intelligence
+
+Custom rules are optional, declarative JSON rules. They count one normalized event type within a rolling time window and group by source IP, username, or event type. They cannot execute Python, shell commands, or embedded expressions. Start with [config/custom-rules.example.json](config/custom-rules.example.json):
+
+~~~bash
+cs-loghunter analyze /var/log/auth.log --rules-file config/custom-rules.json
+cs-loghunter report /var/log/auth.log --rules-file config/custom-rules.json --output reports/custom.json
+~~~
+
+IP reputation enrichment is also opt-in and currently consumes a local JSON feed; it does not contact an external service or upload logs. Feed entries include a source name, confidence score, tags, and optional last-seen value. Only globally routable IP indicators are accepted. See [intel/ip-reputation.example.json](intel/ip-reputation.example.json) and replace its placeholder with a real public indicator before use:
+
+~~~bash
+cs-loghunter analyze /var/log/auth.log --ip-reputation-feed intel/ip-reputation.json
+~~~
+
+The feed is loaded and normalized once per analysis run. Keep it updated from a trusted provider, preserve its licensing and attribution requirements, and treat confidence values as provider assessments rather than certainty. External provider API adapters and automated feed refresh are not included.
+
 ## Risk scoring
 
 Each finding receives a heuristic risk score from 0 to 100 and a risk band:
