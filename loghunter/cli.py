@@ -10,6 +10,8 @@ from rich.table import Table
 
 from loghunter import __version__
 from loghunter.analyzer import analyze_events
+from loghunter.custom_rules import load_custom_rules
+from loghunter.threat_intel import load_ip_reputation_feed
 from loghunter.alerting import append_jsonl_alert, build_alert, meets_minimum_severity
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
@@ -118,8 +120,15 @@ def _report_data(
     username: str | None = None,
     source_ip: str | None = None,
     severity: str | None = None,
+    rules_file: Path | None = None,
+    ip_reputation_feed: Path | None = None,
 ) -> dict[str, object]:
     events = _load_events(file)
+    try:
+        custom_rules = load_custom_rules(rules_file) if rules_file else None
+        ip_intel = load_ip_reputation_feed(ip_reputation_feed) if ip_reputation_feed else None
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     filtered = _filter_events(
         events,
         _parse_datetime(since, "--since"),
@@ -127,7 +136,7 @@ def _report_data(
         username,
         source_ip,
     )
-    summary, findings = analyze_events(filtered)
+    summary, findings = analyze_events(filtered, custom_rules=custom_rules, ip_intel=ip_intel)
     findings = _filter_severities(findings, severity)
     return {
         "tool": "CyberSentinel LogHunter",
@@ -144,6 +153,8 @@ def _report_data(
             "username": username,
             "source_ip": source_ip,
             "severity": severity,
+            "rules_file": str(rules_file) if rules_file else None,
+            "ip_reputation_feed": str(ip_reputation_feed) if ip_reputation_feed else None,
         },
     }
 
@@ -178,9 +189,11 @@ def analyze(
     severity: str | None = typer.Option(
         None, "--severity", help="Filter findings: low,medium,high,critical."
     ),
+    rules_file: Path | None = typer.Option(None, "--rules-file", help="Load validated custom rules from JSON."),
+    ip_reputation_feed: Path | None = typer.Option(None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."),
 ) -> None:
-    """Analyze logs with optional time, identity, IP, and severity filters."""
-    data = _report_data(file, since, until, username, source_ip, severity)
+    """Analyze logs with optional time, identity, IP, custom-rule, and intelligence inputs."""
+    data = _report_data(file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed)
     console.print(f"[bold]Analyzed:[/bold] {file}")
     console.print(f"Total parsed events after filters: {data['total_events']}")
     assessment = data["risk_assessment"]
@@ -246,12 +259,14 @@ def report(
     severity: str | None = typer.Option(
         None, "--severity", help="Filter findings: low,medium,high,critical."
     ),
+    rules_file: Path | None = typer.Option(None, "--rules-file", help="Load validated custom rules from JSON."),
+    ip_reputation_feed: Path | None = typer.Option(None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."),
 ) -> None:
-    """Generate a filtered JSON, CSV, or plain-text investigation report."""
+    """Generate a filtered report with optional custom rules and IP intelligence."""
     selected_format = format.lower()
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
-    data = _report_data(file, since, until, username, source_ip, severity)
+    data = _report_data(file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed)
     destination = output
     if output == Path("reports/loghunter-report.json") and selected_format != "json":
         destination = output.with_suffix(f".{selected_format}")
