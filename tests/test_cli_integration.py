@@ -38,3 +38,60 @@ def test_report_command_writes_json(tmp_path):
     report = json.loads(destination.read_text(encoding="utf-8"))
     assert report["total_events"] == 6
     assert len(report["findings"]) == 1
+
+
+def test_analyze_filters_by_source_ip_and_username():
+    result = runner.invoke(
+        app,
+        ["analyze", str(SAMPLE_LOG), "--ip", "198.51.100.23", "--username", "invalid-user"],
+    )
+
+    assert result.exit_code == 0
+    assert "Total parsed events after filters: 5" in result.stdout
+
+
+def test_analyze_rejects_invalid_severity():
+    result = runner.invoke(
+        app,
+        ["analyze", str(SAMPLE_LOG), "--severity", "urgent"],
+    )
+
+    assert result.exit_code != 0
+    assert "--severity must contain" in result.output
+
+
+def test_analyze_rejects_reversed_time_range():
+    result = runner.invoke(
+        app,
+        [
+            "analyze",
+            str(SAMPLE_LOG),
+            "--since",
+            "2026-12-25T12:00:00Z",
+            "--until",
+            "2026-12-24T12:00:00Z",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "--since must be earlier" in result.output
+
+
+def test_report_includes_applied_filters(tmp_path):
+    destination = tmp_path / "filtered.json"
+    result = runner.invoke(
+        app,
+        [
+            "report",
+            str(SAMPLE_LOG),
+            "--ip",
+            "198.51.100.23",
+            "--output",
+            str(destination),
+        ],
+    )
+
+    assert result.exit_code == 0
+    report = json.loads(destination.read_text(encoding="utf-8"))
+    assert report["total_events"] == 5
+    assert report["filters"]["source_ip"] == "198.51.100.23"
