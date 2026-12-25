@@ -266,3 +266,53 @@ def test_analyze_rejects_invalid_custom_rules_file(tmp_path):
 
     assert result.exit_code != 0
     assert "Could not load custom rules" in result.output
+
+
+
+def test_baseline_command_and_behavioral_detection(tmp_path):
+    historical = tmp_path / "history.log"
+    historical.write_text(
+        "Dec 25 10:00:00 host sshd[1]: Accepted publickey for alice from 8.8.8.8 port 50001 ssh2\\n"
+        "Dec 25 10:01:00 host sshd[2]: Accepted publickey for alice from 8.8.8.8 port 50002 ssh2\\n"
+        "Dec 25 10:02:00 host sshd[3]: Accepted publickey for alice from 8.8.8.8 port 50003 ssh2\\n",
+        encoding="utf-8",
+    )
+    baseline = tmp_path / "baseline.json"
+    built = runner.invoke(app, ["baseline", str(historical), "--output", str(baseline)])
+    assert built.exit_code == 0
+    assert baseline.exists()
+
+    current = tmp_path / "current.log"
+    current.write_text(
+        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["analyze", str(current), "--baseline-file", str(baseline)])
+    assert result.exit_code == 0
+    assert "unobserved account source IP" in result.stdout
+
+
+def test_report_contains_mitre_attack_metadata(tmp_path):
+    destination = tmp_path / "attack.json"
+    result = runner.invoke(
+        app, ["report", str(SAMPLE_LOG), "--output", str(destination)]
+    )
+    assert result.exit_code == 0
+    report = json.loads(destination.read_text(encoding="utf-8"))
+    brute_force = next(
+        finding for finding in report["findings"]
+        if finding["rule_id"] == "SSH-BRUTE-FORCE-001"
+    )
+    assert brute_force["mitre_attack"][0]["technique_id"] == "T1110"
+    assert brute_force["mitre_attack"][0]["name"] == "Brute Force"
+    assert report["mitre_attack_version"]
+
+
+def test_csv_report_serializes_mitre_attack_metadata(tmp_path):
+    destination = tmp_path / "attack.csv"
+    result = runner.invoke(
+        app,
+        ["report", str(SAMPLE_LOG), "--format", "csv", "--output", str(destination)],
+    )
+    assert result.exit_code == 0
+    assert "mitre_attack" in destination.read_text(encoding="utf-8")
