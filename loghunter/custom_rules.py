@@ -30,7 +30,7 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
     """Load and strictly validate a JSON custom-rules document."""
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not load custom rules: {exc}") from exc
 
     if not isinstance(document, dict) or document.get("schema_version") != 1:
@@ -76,12 +76,12 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
             or window < 1 or window > 86400
         ):
             raise ValueError(f"Custom rule {rule_id} window_seconds must be between 1 and 86400.")
-        if group_by not in _ALLOWED_GROUPS:
+        if not isinstance(group_by, str) or group_by not in _ALLOWED_GROUPS:
             allowed_groups = sorted(_ALLOWED_GROUPS)
             raise ValueError(
                 f"Custom rule {rule_id} group_by must be one of {allowed_groups}."
             )
-        if severity not in _ALLOWED_SEVERITIES:
+        if not isinstance(severity, str) or severity not in _ALLOWED_SEVERITIES:
             raise ValueError(f"Custom rule {rule_id} has an invalid severity.")
         seen_ids.add(rule_id)
         rules.append(
