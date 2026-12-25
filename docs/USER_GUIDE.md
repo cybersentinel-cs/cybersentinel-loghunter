@@ -29,7 +29,7 @@ cs-loghunter analyze /var/log/auth.log --show-ips
 
 ## 3. Detection rules
 
-LogHunter currently runs eight rules:
+LogHunter currently runs ten rules:
 
 | Rule ID | What it detects | Default threshold |
 |---|---|---|
@@ -41,6 +41,8 @@ LogHunter currently runs eight rules:
 | WINDOWS-BRUTE-FORCE-002 | Repeated Windows failures against one username | 5 / 300 seconds |
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures from same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Failures against one username across Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
+| AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside the configured UTC window | 06:00–22:00 UTC by default |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events for one username | 3 events / 300 seconds |
 
 ### Cross-platform correlation
 
@@ -55,7 +57,12 @@ Important investigation caveats:
 - The finding does not prove compromise. Confirm identity mappings, source systems, expected authentication flows, and surrounding events.
 - Events missing timestamps or usernames cannot contribute to this rule.
 
-Thresholds can be adjusted through the DetectionConfig dataclass in the Python API. All thresholds must be positive integers.
+Thresholds and login-hour boundaries can be adjusted through the DetectionConfig dataclass in the Python API. Login-hour values are UTC hours from 0 to 23; the start is inclusive and the end is exclusive. Overnight windows (for example, 22:00–06:00 UTC) are supported. All numeric thresholds must be positive integers.
+
+### Advanced activity rules
+
+- Unusual-hours detection examines successful Linux and Windows logons only. Its default allowed interval is 06:00–22:00 UTC; successful logons outside it produce a medium-severity finding. Configure the UTC interval to match the environment and investigate legitimate shifts, service accounts, and timezone differences.
+- Privileged-use detection groups Linux sudo and Windows Event ID 4672 events by exact username. Three or more events within five minutes produce a high-severity finding by default. It does not decide whether a command or privilege assignment was authorized; review surrounding audit records.
 
 ## 4. Filter an investigation
 
