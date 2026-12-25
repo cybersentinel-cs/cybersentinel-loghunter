@@ -36,11 +36,11 @@ def build_behavioral_baseline(events: list[LogEvent]) -> dict[str, Any]:
             "source_ips": sorted(record["source_ips"]),
         }
         for username, record in sorted(accounts.items())
-        if record["successful_logins"] >= MIN_BASELINE_EVENTS
+        if record["successful_logins"] >= MIN_BASELINE_EVENTS and record["source_ips"]
     }
     if not users:
         raise ValueError(
-            "No account has enough successful logons to build a baseline "
+            "No account has enough successful logons with source IP data to build a baseline "
             f"(minimum: {MIN_BASELINE_EVENTS})."
         )
     return {
@@ -78,6 +78,12 @@ def load_behavioral_baseline(path: Path) -> dict[str, Any]:
         raise ValueError("Unsupported baseline schema_version; expected integer 1.")
     if not isinstance(data["generated_at"], str) or not data["generated_at"].isascii():
         raise ValueError("Baseline generated_at must be an ASCII timestamp string.")
+    try:
+        generated_at = datetime.fromisoformat(data["generated_at"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Baseline generated_at must be a valid ISO-8601 timestamp.") from exc
+    if generated_at.tzinfo is None or generated_at.utcoffset() != timezone.utc.utcoffset(generated_at):
+        raise ValueError("Baseline generated_at must include a UTC timezone.")
     if type(data["minimum_events"]) is not int or data["minimum_events"] != MIN_BASELINE_EVENTS:
         raise ValueError(f"Baseline minimum_events must equal {MIN_BASELINE_EVENTS}.")
     accounts = data["accounts"]
