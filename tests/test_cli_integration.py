@@ -321,7 +321,7 @@ def test_csv_report_serializes_mitre_attack_metadata(tmp_path):
 def test_report_accepts_behavioral_baseline(tmp_path):
     log_file = tmp_path / "current.log"
     log_file.write_text(
-        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\\n",
+        "Dec 25 11:00:00 host sshd[4]: Accepted publickey for alice from 1.1.1.1 port 50004 ssh2\n",
         encoding="utf-8",
     )
     baseline_file = tmp_path / "baseline.json"
