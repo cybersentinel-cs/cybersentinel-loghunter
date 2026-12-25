@@ -27,15 +27,15 @@ def write_csv_report(data: dict[str, Any], destination: Path) -> None:
         "description",
         "source_ip",
         "event_count",
-        "mitre_techniques",
+        "mitre_attack",
     ]
     with target.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         for finding in findings:
             row = dict(finding)
-            if isinstance(row.get("mitre_techniques"), (list, tuple)):
-                row["mitre_techniques"] = ";".join(row["mitre_techniques"])
+            if isinstance(row.get("mitre_attack"), (list, tuple)):
+                row["mitre_attack"] = json.dumps(row["mitre_attack"], sort_keys=True)
             writer.writerow(row)
 
 
