@@ -12,6 +12,8 @@ from loghunter import __version__
 from loghunter.analyzer import analyze_events
 from loghunter.custom_rules import load_custom_rules
 from loghunter.threat_intel import load_ip_reputation_feed
+from loghunter.behavioral import load_behavioral_baseline, write_behavioral_baseline
+from loghunter.mitre import ATTACK_VERSION, TECHNIQUES
 from loghunter.alerting import append_jsonl_alert, build_alert, meets_minimum_severity
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
@@ -101,6 +103,10 @@ def _finding_dict(finding: Finding) -> dict[str, object]:
         "description": finding.description,
         "source_ip": finding.source_ip,
         "event_count": finding.event_count,
+        "mitre_attack": [
+            {"technique_id": technique_id, **TECHNIQUES[technique_id]}
+            for technique_id in finding.mitre_techniques
+        ],
         **score_finding(finding),
     }
 
@@ -122,11 +128,13 @@ def _report_data(
     severity: str | None = None,
     rules_file: Path | None = None,
     ip_reputation_feed: Path | None = None,
+    baseline_file: Path | None = None,
 ) -> dict[str, object]:
     events = _load_events(file)
     try:
         custom_rules = load_custom_rules(rules_file) if rules_file else None
         ip_intel = load_ip_reputation_feed(ip_reputation_feed) if ip_reputation_feed else None
+        behavioral_baseline = load_behavioral_baseline(baseline_file) if baseline_file else None
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     filtered = _filter_events(
@@ -136,11 +144,15 @@ def _report_data(
         username,
         source_ip,
     )
-    summary, findings = analyze_events(filtered, custom_rules=custom_rules, ip_intel=ip_intel)
+    summary, findings = analyze_events(
+        filtered, custom_rules=custom_rules, ip_intel=ip_intel,
+        behavioral_baseline=behavioral_baseline,
+    )
     findings = _filter_severities(findings, severity)
     return {
         "tool": "CyberSentinel LogHunter",
         "version": __version__,
+        "mitre_attack_version": ATTACK_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_file": str(file),
         "total_events": len(filtered),
@@ -155,6 +167,7 @@ def _report_data(
             "severity": severity,
             "rules_file": str(rules_file) if rules_file else None,
             "ip_reputation_feed": str(ip_reputation_feed) if ip_reputation_feed else None,
+            "baseline_file": str(baseline_file) if baseline_file else None,
         },
     }
 
@@ -195,10 +208,13 @@ def analyze(
     ip_reputation_feed: Path | None = typer.Option(
         None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."
     ),
+    baseline_file: Path | None = typer.Option(
+        None, "--baseline-file", help="Use a trusted local account behavior baseline JSON."
+    ),
 ) -> None:
-    """Analyze logs with optional time, identity, IP, custom-rule, and intelligence inputs."""
+    """Analyze logs with optional filters, custom rules, intelligence, and behavior baseline."""
     data = _report_data(
-        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed
+        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed, baseline_file
     )
     console.print(f"[bold]Analyzed:[/bold] {file}")
     console.print(f"Total parsed events after filters: {data['total_events']}")
@@ -225,6 +241,21 @@ def analyze(
             )
     else:
         console.print("[green]No configured detection rule was triggered.[/green]")
+
+
+@app.command()
+def baseline(
+    file: Path = typer.Argument(..., exists=True, readable=True, help="Trusted historical log file."),
+    output: Path = typer.Option(Path("config/behavior-baseline.json"), "--output", "-o"),
+) -> None:
+    """Build a local account source-IP baseline from trusted historical logons."""
+    events = _load_events(file)
+    try:
+        write_behavioral_baseline(events, output)
+    except (OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    console.print(f"[green]Behavior baseline written to:[/green] {output}")
+    console.print("[yellow]Review the baseline and protect it as sensitive security data.[/yellow]")
 
 
 @app.command()
@@ -272,7 +303,7 @@ def report(
         None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."
     ),
 ) -> None:
-    """Generate a filtered report with optional custom rules and IP intelligence."""
+    """Generate a filtered report with optional custom rules, intelligence, and baseline."""
     selected_format = format.lower()
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
