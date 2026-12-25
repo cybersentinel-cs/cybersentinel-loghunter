@@ -180,3 +180,35 @@ def test_distributed_brute_force_does_not_alert_for_one_source_ip():
         for offset in range(0, 100, 10)
     ]
     assert detect_distributed_brute_force(events) == []
+
+
+
+def test_success_after_failures_expires_old_attempts():
+    events = [
+        make_event(0, "auth_failed"),
+        make_event(10, "auth_failed"),
+        make_event(20, "auth_failed"),
+        make_event(321, "auth_success"),
+    ]
+    assert detect_success_after_failures(events) == []
+
+
+def test_distributed_brute_force_ignores_attempts_outside_window():
+    events = [
+        make_event(0, "auth_failed", "198.51.100.1"),
+        make_event(1, "auth_failed", "198.51.100.2"),
+        make_event(2, "auth_failed", "198.51.100.3"),
+        make_event(3, "auth_failed", "198.51.100.1"),
+        make_event(4, "auth_failed", "198.51.100.2"),
+        make_event(5, "auth_failed", "198.51.100.3"),
+        make_event(6, "auth_failed", "198.51.100.1"),
+        make_event(7, "auth_failed", "198.51.100.2"),
+        make_event(8, "auth_failed", "198.51.100.3"),
+        make_event(301, "auth_failed", "198.51.100.1"),
+    ]
+    assert detect_distributed_brute_force(events) == []
+
+
+def test_detection_rejects_non_integer_thresholds():
+    with pytest.raises(ValueError, match="positive integers"):
+        detect_brute_force([], DetectionConfig(5, 300, username_failed_login_threshold=2.5))
