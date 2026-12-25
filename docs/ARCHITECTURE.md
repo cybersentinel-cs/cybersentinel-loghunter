@@ -33,7 +33,7 @@ Windows Event XML --/              |
 - windows_parser.py: streaming parser for Windows Event Viewer XML exports.
 - models.py: normalized event and finding data structures.
 - analyzer.py: statistics and orchestration of all detection families.
-- detector.py: deterministic Linux, Windows, and cross-platform rules.
+- detector.py: deterministic Linux, Windows, cross-platform, unusual-hours, and privileged-use rules.
 - reporter.py: report serialization.
 - config.py: configurable detection thresholds.
 
@@ -52,6 +52,10 @@ Windows rules operate only on windows_auth_failed and windows_auth_success. The 
 The cross-platform account rule combines auth_failed and windows_auth_failed events by exact username within a rolling time window. It requires a configured total failure count and a minimum number of events from each platform. It does not resolve identity aliases, domain-qualified names, or account equivalence across identity providers. Analysts must validate that the account identifiers represent the same identity.
 
 All rules require relevant event timestamps. Rules that correlate accounts also require extracted usernames; source-IP-specific rules require valid source IP addresses.
+
+### Advanced activity rules
+
+Successful logons are checked against a configurable UTC hour interval. The default is 06:00 inclusive to 22:00 exclusive; overnight intervals are supported. Linux sudo and Windows special-privilege events are grouped by exact username and evaluated against a rolling count threshold. These rules are offline heuristics and do not establish whether an action was authorized.
 
 ## Privacy and security
 
