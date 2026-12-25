@@ -99,3 +99,23 @@ def test_report_includes_applied_filters(tmp_path):
     assert report["total_events"] == 5
     assert report["filters"]["source_ip"] == "198.51.100.23"
     assert "risk_assessment" in report
+
+
+
+def test_monitor_once_from_start_detects_brute_force():
+    result = runner.invoke(
+        app,
+        ["monitor", str(SAMPLE_LOG), "--from-start", "--once"],
+    )
+
+    assert result.exit_code == 0
+    assert "Monitoring:" in result.stdout
+    assert "Repeated failed authentication attempts" in result.stdout
+    assert "HIGH" in result.stdout
+
+
+def test_monitor_rejects_missing_file(tmp_path):
+    missing = tmp_path / "missing.log"
+    result = runner.invoke(app, ["monitor", str(missing), "--once"])
+
+    assert result.exit_code != 0
