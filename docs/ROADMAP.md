@@ -34,7 +34,7 @@
 - [x] Add severity filters and time-range filters.
 - [x] Add exact username and source-IP filters to terminal analysis and reports.
 - [x] Add heuristic finding risk scores and overall risk assessment.
-- [ ] Improve parser coverage for additional Linux distributions and services.
+- [x] Improve parser coverage for Debian/Ubuntu and RHEL/Fedora-style PAM, SSH, and sudo records.
 
 ## Milestone 4 — Monitoring and portability
 
@@ -42,7 +42,7 @@
 - [x] Build structured, schema-versioned security alerts with heuristic risk context.
 - [x] Integrate severity filtering and append-only JSONL alert output into live monitoring.
 - [x] Add automated coverage for alert serialization, filtering, append behavior, and CLI integration.
-- [ ] Improve Windows support through exported event logs.
+- [x] Import Windows Security Event logs exported as XML, preserving Event IDs and normalized authentication fields.
 - [ ] Add packaging and release workflows.
 - [ ] Publish installation and usage documentation for end users.
 
