@@ -11,6 +11,7 @@ from loghunter import __version__
 from loghunter.analyzer import analyze_events
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file
+from loghunter.risk import risk_level, score_finding
 from loghunter.reporter import write_report
 
 app = typer.Typer(
@@ -64,7 +65,8 @@ def _filter_events(
 ) -> list[LogEvent]:
     """Apply event-level investigation filters before analysis."""
     if since and until and since > until:
-        raise typer.BadParameter("--since must be earlier than or equal to --until.")
+        console.print("[red]Error: --since must be earlier than or equal to --until.[/red]")
+        raise typer.Exit(2)
     return [
         event
         for event in events
@@ -82,7 +84,8 @@ def _filter_severities(findings: list[Finding], severity: str | None) -> list[Fi
     selected = {item.strip().lower() for item in severity.split(",") if item.strip()}
     if not selected or not selected <= VALID_SEVERITIES:
         choices = ", ".join(sorted(VALID_SEVERITIES))
-        raise typer.BadParameter(f"--severity must contain one or more of: {choices}.")
+        console.print(f"[red]Error: --severity must contain one or more of: {choices}.[/red]")
+        raise typer.Exit(2)
     return [finding for finding in findings if finding.severity.lower() in selected]
 
 
@@ -94,7 +97,16 @@ def _finding_dict(finding: Finding) -> dict[str, object]:
         "description": finding.description,
         "source_ip": finding.source_ip,
         "event_count": finding.event_count,
+        **score_finding(finding),
     }
+
+
+def _overall_risk(findings: list[Finding]) -> dict[str, int | str]:
+    """Summarize the highest individual finding score without double-counting."""
+    if not findings:
+        return {"risk_score": 0, "risk_level": "low"}
+    highest = max(score_finding(item)["risk_score"] for item in findings)
+    return {"risk_score": highest, "risk_level": risk_level(highest)}
 
 
 def _report_data(
@@ -123,6 +135,7 @@ def _report_data(
         "total_events": len(filtered),
         "summary": summary,
         "findings": [_finding_dict(item) for item in findings],
+        "risk_assessment": _overall_risk(findings),
         "filters": {
             "since": since,
             "until": until,
@@ -160,6 +173,11 @@ def analyze(
     data = _report_data(file, since, until, username, source_ip, severity)
     console.print(f"[bold]Analyzed:[/bold] {file}")
     console.print(f"Total parsed events after filters: {data['total_events']}")
+    assessment = data["risk_assessment"]
+    console.print(
+        f"[bold]Overall risk:[/bold] {assessment['risk_level'].upper()} "
+        f"({assessment['risk_score']}/100)"
+    )
     table = Table(title="Event summary")
     table.add_column("Event type")
     table.add_column("Count", justify="right")
@@ -172,7 +190,9 @@ def analyze(
         for finding in findings:
             source = finding["source_ip"] if show_ips else "hidden (use --show-ips)"
             console.print(
-                f"[red][{finding['severity'].upper()}][/red] {finding['title']} — {source}"
+                f"[red][{finding['severity'].upper()}][/red] "
+                f"[{finding['risk_level'].upper()} {finding['risk_score']}/100] "
+                f"{finding['title']} — {source}"
             )
     else:
         console.print("[green]No configured detection rule was triggered.[/green]")
