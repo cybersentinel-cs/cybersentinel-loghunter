@@ -33,7 +33,11 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Could not load custom rules: {exc}") from exc
 
-    if not isinstance(document, dict) or document.get("schema_version") != 1:
+    if (
+        not isinstance(document, dict)
+        or type(document.get("schema_version")) is not int
+        or document.get("schema_version") != 1
+    ):
         raise ValueError("Custom rules must use schema_version 1.")
     raw_rules = document.get("rules")
     if not isinstance(raw_rules, list) or len(raw_rules) > 100:
