@@ -212,8 +212,9 @@ def detect(
         return
     for finding in findings:
         console.print(
-            f"[red][{finding['severity'].upper()}][/red] {finding['title']}: "
-            f"{finding['description']}"
+            f"[red][{finding['severity'].upper()}][/red] "
+            f"[{finding['risk_level'].upper()} {finding['risk_score']}/100] "
+            f"{finding['title']}: {finding['description']}"
         )
 
 
