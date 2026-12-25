@@ -102,3 +102,15 @@ def test_empty_feed_is_valid_and_matches_nothing(tmp_path):
     source, indicators = load_ip_reputation_feed(path)
 
     assert detect_ip_reputation_matches([make_event("8.8.8.8")], source, indicators) == []
+
+
+
+def test_feed_rejects_non_string_and_control_character_metadata(tmp_path):
+    path = tmp_path / "feed.json"
+    write_feed(path, [{"ip": 134744072}])
+    with pytest.raises(ValueError, match="Invalid IP"):
+        load_ip_reputation_feed(path)
+
+    write_feed(path, [{"ip": "8.8.8.8", "tags": ["bad\nvalue"]}])
+    with pytest.raises(ValueError, match="tags"):
+        load_ip_reputation_feed(path)
