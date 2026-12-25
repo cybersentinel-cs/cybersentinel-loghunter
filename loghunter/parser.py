@@ -67,6 +67,26 @@ def _classify(service: str, message: str) -> str:
     return "unknown"
 
 
+def parse_line(raw: str, source_file: str | None = None) -> LogEvent | None:
+    """Parse one supported log record without executing or interpreting its content."""
+    match = _SYSLOG_RE.match(raw) or _ISO_RE.match(raw)
+    if not match:
+        return None
+    message = match.group("message")
+    service = match.group("service")
+    user_match = _USER_RE.search(message)
+    return LogEvent(
+        timestamp=_parse_timestamp(match),
+        hostname=match.group("host"),
+        service=service,
+        message=message,
+        source_ip=_extract_ip(message),
+        username=user_match.group("user") if user_match else None,
+        event_type=_classify(service, message),
+        source_file=source_file,
+    )
+
+
 def parse_file(path: Path) -> Iterator[LogEvent]:
     """Yield normalized events from Linux syslog-style log files.
 
@@ -75,20 +95,6 @@ def parse_file(path: Path) -> Iterator[LogEvent]:
     source = Path(path)
     with source.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
-            raw = line.rstrip("\r\n")
-            match = _SYSLOG_RE.match(raw) or _ISO_RE.match(raw)
-            if not match:
-                continue
-            message = match.group("message")
-            service = match.group("service")
-            user_match = _USER_RE.search(message)
-            yield LogEvent(
-                timestamp=_parse_timestamp(match),
-                hostname=match.group("host"),
-                service=service,
-                message=message,
-                source_ip=_extract_ip(message),
-                username=user_match.group("user") if user_match else None,
-                event_type=_classify(service, message),
-                source_file=str(source),
-            )
+            event = parse_line(line.rstrip("\\r\\n"), str(source))
+            if event is not None:
+                yield event
