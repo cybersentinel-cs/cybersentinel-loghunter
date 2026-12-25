@@ -133,6 +133,20 @@ cs-loghunter monitor /var/log/auth.log --interval 0.5
 
 Monitoring keeps a bounded in-memory history of recent events so multi-event detection rules can correlate activity. Each active detection condition is reported once; the alert can fire again after the condition expires and later recurs. The process can be stopped with `Ctrl+C`.
 
+Export newly triggered alerts as append-only JSON Lines (one JSON object per line):
+
+```bash
+cs-loghunter monitor /var/log/auth.log --alert-output reports/live-alerts.jsonl
+```
+
+Set a minimum severity to reduce alert volume:
+
+```bash
+cs-loghunter monitor /var/log/auth.log --alert-output reports/high-alerts.jsonl --min-severity high
+```
+
+The alert engine emits schema-versioned records containing a unique alert ID, UTC creation time, detection rule, severity, heuristic risk score, source context, event count, and `new` status. JSONL output is appended; existing records are not overwritten. Alert files may contain sensitive host and account information and should be protected accordingly. Alert delivery is local-only in this release; email and webhook integrations are not included.
+
 ## Detection limitations
 
 - Username correlation requires an extracted username and a valid timestamp.
