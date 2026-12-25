@@ -5,12 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cybersentinel-loghunter"
 version = "0.1.0"
-description = "A modular local-first security log analyzer."
+description = "A local-first security log analyzer for Linux authentication logs and Windows Event XML exports."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "CyberSentinel" }]
-keywords = ["cybersecurity", "security-logs", "soc", "linux", "log-analysis"]
+keywords = ["cybersecurity", "security-logs", "soc", "linux", "windows", "log-analysis"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+]
 dependencies = [
   "typer>=0.12,<1.0",
   "rich>=13.7,<15.0",
@@ -25,6 +39,12 @@ dev = [
 
 [project.scripts]
 cs-loghunter = "loghunter.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/cybersentinel-cs/cybersentinel-loghunter"
+Repository = "https://github.com/cybersentinel-cs/cybersentinel-loghunter"
+Documentation = "https://github.com/cybersentinel-cs/cybersentinel-loghunter#readme"
+Issues = "https://github.com/cybersentinel-cs/cybersentinel-loghunter/issues"
 
 [tool.setuptools.packages.find]
 include = ["loghunter*"]
