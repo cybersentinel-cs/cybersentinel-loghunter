@@ -9,7 +9,7 @@ from rich.table import Table
 
 from loghunter import __version__
 from loghunter.analyzer import analyze_events
-from loghunter.models import Finding
+from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file
 from loghunter.reporter import write_report
 
@@ -20,6 +20,7 @@ app = typer.Typer(
     add_completion=False,
 )
 console = Console()
+VALID_SEVERITIES = {"low", "medium", "high", "critical"}
 
 
 def _version_callback(value: bool) -> bool:
@@ -30,13 +31,59 @@ def _version_callback(value: bool) -> bool:
     return value
 
 
-def _load_events(file: Path):
+def _load_events(file: Path) -> list[LogEvent]:
     if not file.is_file():
         raise typer.BadParameter(f"Log file does not exist: {file}")
     try:
         return list(parse_file(file))
     except OSError as exc:
         raise typer.BadParameter(f"Could not read log file: {exc}") from exc
+
+
+def _parse_datetime(value: str | None, option_name: str) -> datetime | None:
+    """Parse an ISO-8601 boundary and normalize it to UTC-naive."""
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise typer.BadParameter(
+            f"{option_name} must be an ISO-8601 datetime, for example 2026-12-25T10:00:00Z."
+        ) from exc
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def _filter_events(
+    events: list[LogEvent],
+    since: datetime | None,
+    until: datetime | None,
+    username: str | None,
+    source_ip: str | None,
+) -> list[LogEvent]:
+    """Apply event-level investigation filters before analysis."""
+    if since and until and since > until:
+        raise typer.BadParameter("--since must be earlier than or equal to --until.")
+    return [
+        event
+        for event in events
+        if (since is None or (event.timestamp is not None and event.timestamp >= since))
+        and (until is None or (event.timestamp is not None and event.timestamp <= until))
+        and (username is None or event.username == username)
+        and (source_ip is None or event.source_ip == source_ip)
+    ]
+
+
+def _filter_severities(findings: list[Finding], severity: str | None) -> list[Finding]:
+    """Keep findings matching a comma-separated severity selection."""
+    if severity is None:
+        return findings
+    selected = {item.strip().lower() for item in severity.split(",") if item.strip()}
+    if not selected or not selected <= VALID_SEVERITIES:
+        choices = ", ".join(sorted(VALID_SEVERITIES))
+        raise typer.BadParameter(f"--severity must contain one or more of: {choices}.")
+    return [finding for finding in findings if finding.severity.lower() in selected]
 
 
 def _finding_dict(finding: Finding) -> dict[str, object]:
@@ -50,17 +97,39 @@ def _finding_dict(finding: Finding) -> dict[str, object]:
     }
 
 
-def _report_data(file: Path) -> dict[str, object]:
+def _report_data(
+    file: Path,
+    since: str | None = None,
+    until: str | None = None,
+    username: str | None = None,
+    source_ip: str | None = None,
+    severity: str | None = None,
+) -> dict[str, object]:
     events = _load_events(file)
-    summary, findings = analyze_events(events)
+    filtered = _filter_events(
+        events,
+        _parse_datetime(since, "--since"),
+        _parse_datetime(until, "--until"),
+        username,
+        source_ip,
+    )
+    summary, findings = analyze_events(filtered)
+    findings = _filter_severities(findings, severity)
     return {
         "tool": "CyberSentinel LogHunter",
         "version": __version__,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_file": str(file),
-        "total_events": len(events),
+        "total_events": len(filtered),
         "summary": summary,
         "findings": [_finding_dict(item) for item in findings],
+        "filters": {
+            "since": since,
+            "until": until,
+            "username": username,
+            "source_ip": source_ip,
+            "severity": severity,
+        },
     }
 
 
@@ -81,11 +150,16 @@ def main(
 def analyze(
     file: Path = typer.Argument(..., exists=True, readable=True, help="Log file to analyze."),
     show_ips: bool = typer.Option(False, "--show-ips", help="Display source IP addresses."),
+    since: str | None = typer.Option(None, "--since", help="Include events at or after this ISO-8601 datetime."),
+    until: str | None = typer.Option(None, "--until", help="Include events at or before this ISO-8601 datetime."),
+    username: str | None = typer.Option(None, "--username", help="Filter by exact username."),
+    source_ip: str | None = typer.Option(None, "--ip", help="Filter by exact source IP address."),
+    severity: str | None = typer.Option(None, "--severity", help="Filter findings: low,medium,high,critical."),
 ) -> None:
-    """Analyze a supported log file and display detected findings."""
-    data = _report_data(file)
+    """Analyze logs with optional time, identity, IP, and severity filters."""
+    data = _report_data(file, since, until, username, source_ip, severity)
     console.print(f"[bold]Analyzed:[/bold] {file}")
-    console.print(f"Total parsed events: {data['total_events']}")
+    console.print(f"Total parsed events after filters: {data['total_events']}")
     table = Table(title="Event summary")
     table.add_column("Event type")
     table.add_column("Count", justify="right")
@@ -128,15 +202,21 @@ def report(
     file: Path = typer.Argument(..., exists=True, readable=True, help="Log file to analyze."),
     format: str = typer.Option("json", "--format", help="Report format: json, csv, or txt."),
     output: Path = typer.Option(Path("reports/loghunter-report.json"), "--output", "-o"),
+    since: str | None = typer.Option(None, "--since", help="Include events at or after this ISO-8601 datetime."),
+    until: str | None = typer.Option(None, "--until", help="Include events at or before this ISO-8601 datetime."),
+    username: str | None = typer.Option(None, "--username", help="Filter by exact username."),
+    source_ip: str | None = typer.Option(None, "--ip", help="Filter by exact source IP address."),
+    severity: str | None = typer.Option(None, "--severity", help="Filter findings: low,medium,high,critical."),
 ) -> None:
-    """Generate a JSON, CSV, or plain-text analysis report."""
+    """Generate a filtered JSON, CSV, or plain-text investigation report."""
     selected_format = format.lower()
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
+    data = _report_data(file, since, until, username, source_ip, severity)
     destination = output
     if output == Path("reports/loghunter-report.json") and selected_format != "json":
         destination = output.with_suffix(f".{selected_format}")
-    write_report(_report_data(file), destination, selected_format)
+    write_report(data, destination, selected_format)
     console.print(f"[green]Report written to:[/green] {destination}")
 
 
