@@ -16,6 +16,8 @@ CyberSentinel LogHunter parses supported Linux syslog and SSH authentication rec
 - Detect a successful login after repeated failures from the same source IP against the same username.
 - Detect distributed brute-force patterns involving multiple source IPs targeting one username.
 - Display event summaries and findings in the terminal.
+- Filter investigations by ISO-8601 time range, exact username, source IP, and finding severity.
+- Apply the same investigation filters to exported reports and record the selected filters in JSON output.
 - Export JSON, CSV, and plain-text reports.
 - Process files locally; log contents are not uploaded by the tool.
 
