@@ -1,6 +1,6 @@
 """Detection rules for suspicious authentication activity."""
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Iterable
 
 from loghunter.config import DEFAULT_CONFIG, DetectionConfig
@@ -17,28 +17,26 @@ def _validate_config(config: DetectionConfig) -> None:
         config.distributed_failed_login_threshold,
         config.distributed_min_source_ips,
     )
-    if any(value < 1 for value in thresholds):
+    if any(not isinstance(value, int) or isinstance(value, bool) or value < 1 for value in thresholds):
         raise ValueError("Detection thresholds must be positive integers.")
 
 
-def _has_threshold_in_window(
+def _first_threshold_window(
     records: list[LogEvent],
     threshold: int,
     window_seconds: int,
-) -> int:
-    """Return the largest count found in any rolling time window."""
-    records.sort(key=lambda item: item.timestamp)
+) -> list[LogEvent]:
+    """Return the first rolling window reaching a threshold in O(n log n)."""
+    ordered = sorted(records, key=lambda item: item.timestamp)
     left = 0
-    largest_count = 0
-    for right, current in enumerate(records):
+    for right, current in enumerate(ordered):
         while (
-            current.timestamp - records[left].timestamp
+            current.timestamp - ordered[left].timestamp
         ).total_seconds() > window_seconds:
             left += 1
-        largest_count = max(largest_count, right - left + 1)
-        if largest_count >= threshold:
-            return largest_count
-    return largest_count
+        if right - left + 1 >= threshold:
+            return ordered[left : right + 1]
+    return []
 
 
 def detect_brute_force(
@@ -54,21 +52,21 @@ def detect_brute_force(
 
     findings: list[Finding] = []
     for source_ip, records in failures.items():
-        count = _has_threshold_in_window(
+        window = _first_threshold_window(
             records, config.failed_login_threshold, config.time_window_seconds
         )
-        if count >= config.failed_login_threshold:
+        if window:
             findings.append(
                 Finding(
                     rule_id="SSH-BRUTE-FORCE-001",
                     severity="high",
                     title="Repeated failed authentication attempts",
                     description=(
-                        f"{count} failed authentication attempts from {source_ip} "
+                        f"{len(window)} failed authentication attempts from {source_ip} "
                         f"were observed within {config.time_window_seconds} seconds."
                     ),
                     source_ip=source_ip,
-                    event_count=count,
+                    event_count=len(window),
                 )
             )
     return sorted(findings, key=lambda finding: finding.source_ip or "")
@@ -87,13 +85,13 @@ def detect_username_targeting(
 
     findings = []
     for username, records in failures.items():
-        count = _has_threshold_in_window(
+        window = _first_threshold_window(
             records,
             config.username_failed_login_threshold,
             config.time_window_seconds,
         )
-        if count >= config.username_failed_login_threshold:
-            source_ips = {record.source_ip for record in records if record.source_ip}
+        if window:
+            source_ips = {record.source_ip for record in window if record.source_ip}
             source_ip = next(iter(source_ips)) if len(source_ips) == 1 else None
             findings.append(
                 Finding(
@@ -101,11 +99,11 @@ def detect_username_targeting(
                     severity="medium",
                     title="Repeated authentication failures against one account",
                     description=(
-                        f"Username '{username}' received {count} failed authentication "
+                        f"Username '{username}' received {len(window)} failed authentication "
                         f"attempts within {config.time_window_seconds} seconds."
                     ),
                     source_ip=source_ip,
-                    event_count=count,
+                    event_count=len(window),
                 )
             )
     return sorted(findings, key=lambda finding: finding.title)
@@ -130,24 +128,19 @@ def detect_success_after_failures(
     findings = []
     for (source_ip, username), records in grouped.items():
         records.sort(key=lambda item: item.timestamp)
-        failures: list[LogEvent] = []
-        reported = False
+        recent_failures: deque[LogEvent] = deque()
         for event in records:
             if event.event_type == "auth_failed":
-                failures.append(event)
-                failures = [
-                    failure
-                    for failure in failures
-                    if (event.timestamp - failure.timestamp).total_seconds()
-                    <= config.time_window_seconds
-                ]
+                recent_failures.append(event)
+                while (
+                    event.timestamp - recent_failures[0].timestamp
+                ).total_seconds() > config.time_window_seconds:
+                    recent_failures.popleft()
             elif event.event_type == "auth_success":
-                recent_failures = [
-                    failure
-                    for failure in failures
-                    if 0 <= (event.timestamp - failure.timestamp).total_seconds()
-                    <= config.time_window_seconds
-                ]
+                while recent_failures and (
+                    event.timestamp - recent_failures[0].timestamp
+                ).total_seconds() > config.time_window_seconds:
+                    recent_failures.popleft()
                 if len(recent_failures) >= config.success_after_failures_threshold:
                     findings.append(
                         Finding(
@@ -163,10 +156,7 @@ def detect_success_after_failures(
                             event_count=len(recent_failures) + 1,
                         )
                     )
-                    reported = True
                     break
-        if reported:
-            continue
     return sorted(findings, key=lambda finding: finding.source_ip or "")
 
 
@@ -188,25 +178,23 @@ def detect_distributed_brute_force(
 
     findings = []
     for username, records in failures.items():
-        count = _has_threshold_in_window(
-            records,
-            config.distributed_failed_login_threshold,
-            config.time_window_seconds,
-        )
-        if count < config.distributed_failed_login_threshold:
-            continue
-        records.sort(key=lambda item: item.timestamp)
-        for right, current in enumerate(records):
-            window = [
-                record
-                for record in records[: right + 1]
-                if (current.timestamp - record.timestamp).total_seconds()
-                <= config.time_window_seconds
-            ]
-            source_ips = {record.source_ip for record in window}
+        ordered = sorted(records, key=lambda item: item.timestamp)
+        active: deque[LogEvent] = deque()
+        ip_counts: dict[str, int] = defaultdict(int)
+        for event in ordered:
+            active.append(event)
+            ip_counts[event.source_ip] += 1
+            while (
+                event.timestamp - active[0].timestamp
+            ).total_seconds() > config.time_window_seconds:
+                expired = active.popleft()
+                ip_counts[expired.source_ip] -= 1
+                if ip_counts[expired.source_ip] == 0:
+                    del ip_counts[expired.source_ip]
+
             if (
-                len(window) >= config.distributed_failed_login_threshold
-                and len(source_ips) >= config.distributed_min_source_ips
+                len(active) >= config.distributed_failed_login_threshold
+                and len(ip_counts) >= config.distributed_min_source_ips
             ):
                 findings.append(
                     Finding(
@@ -214,11 +202,11 @@ def detect_distributed_brute_force(
                         severity="high",
                         title="Distributed brute-force activity against one account",
                         description=(
-                            f"Username '{username}' received {len(window)} failed "
-                            f"attempts from {len(source_ips)} source IPs within "
+                            f"Username '{username}' received {len(active)} failed "
+                            f"attempts from {len(ip_counts)} source IPs within "
                             f"{config.time_window_seconds} seconds."
                         ),
-                        event_count=len(window),
+                        event_count=len(active),
                     )
                 )
                 break
