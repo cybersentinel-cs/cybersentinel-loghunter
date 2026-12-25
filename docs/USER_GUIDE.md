@@ -29,7 +29,7 @@ cs-loghunter analyze /var/log/auth.log --show-ips
 
 ## 3. Detection rules
 
-LogHunter currently runs ten rules:
+LogHunter currently runs eleven built-in rules:
 
 | Rule ID | What it detects | Default threshold |
 |---|---|---|
@@ -42,7 +42,7 @@ LogHunter currently runs ten rules:
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures from same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Failures against one username across Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
 | AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside the configured UTC window | 06:00–22:00 UTC by default |
-| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events for one username | 3 events / 300 seconds |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events for one username | 3 events / 300 seconds |\n| BEHAVIOR-NEW-SOURCE-IP-001 | Successful logon from a source IP absent from an account's opt-in baseline | Opt-in baseline |
 
 ### Cross-platform correlation
 
@@ -102,7 +102,7 @@ A match creates THREAT-INTEL-IP-MATCH-001 and records the feed source and indica
 
 The feed is local and loaded once per analysis run. LogHunter does not make external requests, send log contents to a provider, or refresh feeds automatically. Acquire and update feeds through a trusted process outside LogHunter. Replace the placeholder in [intel/ip-reputation.example.json](../intel/ip-reputation.example.json) with a real public indicator before using it.
 
-## 6. Filter an investigation
+## 6. Build and use a behavioral baseline\n\nA baseline must be built from a trusted historical dataset that represents normal activity. Do not include an incident period or unreviewed suspicious logs in the training data. The baseline command stores accounts with at least three successful logons and their observed source IP addresses:\n\n~~~bash\ncs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json\ncs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json\ncs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --format json\n~~~\n\nThe detector flags successful Linux or Windows logons for known accounts when the source IP is absent from the baseline. Accounts absent from the baseline, events without a username or source IP, and accounts with fewer than three historical successes do not generate this finding. This is a novelty signal, not a maliciousness verdict; validate VPNs, proxies, DHCP, cloud egress, asset changes, and approved travel. Baselines contain account names and IP addresses: protect them as sensitive security data and regenerate them deliberately after material environment changes.\n\n## 7. MITRE ATT&CK mapping\n\nSupported findings include ATT&CK technique IDs, names, tactics, and official links in JSON and CSV reports. The registry is a static, version-labelled Enterprise ATT&CK metadata snapshot. It maps only rule behaviors with a defensible relationship; unsupported custom rules and ambiguous rules remain unmapped. ATT&CK mapping helps structure investigation and does not establish that an adversary technique occurred.\n\n## 8. Filter an investigation
 
 The analyze and report commands accept:
 
