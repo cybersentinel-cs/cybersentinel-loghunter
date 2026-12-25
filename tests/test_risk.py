@@ -85,3 +85,8 @@ def test_low_confidence_intelligence_match_keeps_medium_risk_score():
     )
 
     assert score_finding(finding) == {"risk_score": 32, "risk_level": "medium"}
+
+
+def test_behavioral_new_source_ip_has_medium_risk_baseline():
+    result = score_finding(make_finding("BEHAVIOR-NEW-SOURCE-IP-001", 2))
+    assert result == {"risk_score": 34, "risk_level": "medium"}
