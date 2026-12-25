@@ -323,10 +323,17 @@ def monitor(
                 recent_events.append(event)
                 console.print(f"[dim]{event.event_type}[/dim] {event.message}")
                 _, findings = analyze_events(recent_events)
+                active_keys = {
+                    (finding.rule_id, finding.source_ip, finding.title)
+                    for finding in findings
+                }
+                for previous_key in list(reported_counts):
+                    if previous_key not in active_keys:
+                        del reported_counts[previous_key]
+
                 for finding in findings:
                     key = (finding.rule_id, finding.source_ip, finding.title)
-                    previous_count = reported_counts.get(key, 0)
-                    if finding.event_count <= previous_count:
+                    if key in reported_counts:
                         continue
                     reported_counts[key] = finding.event_count
                     scored = _finding_dict(finding)
