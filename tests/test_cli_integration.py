@@ -119,3 +119,56 @@ def test_monitor_rejects_missing_file(tmp_path):
     result = runner.invoke(app, ["monitor", str(missing), "--once"])
 
     assert result.exit_code != 0
+
+
+def test_monitor_appends_structured_alerts_to_jsonl(tmp_path):
+    destination = tmp_path / "alerts" / "monitor.jsonl"
+    result = runner.invoke(
+        app,
+        [
+            "monitor",
+            str(SAMPLE_LOG),
+            "--from-start",
+            "--once",
+            "--alert-output",
+            str(destination),
+        ],
+    )
+
+    assert result.exit_code == 0
+    alerts = [json.loads(line) for line in destination.read_text(encoding="utf-8").splitlines()]
+    assert len(alerts) == 1
+    assert alerts[0]["schema_version"] == "1.0"
+    assert alerts[0]["rule_id"] == "SSH-BRUTE-FORCE-001"
+    assert alerts[0]["severity"] == "high"
+    assert "Alert saved:" in result.stdout
+
+
+def test_monitor_minimum_severity_suppresses_lower_alerts(tmp_path):
+    destination = tmp_path / "critical-only.jsonl"
+    result = runner.invoke(
+        app,
+        [
+            "monitor",
+            str(SAMPLE_LOG),
+            "--from-start",
+            "--once",
+            "--alert-output",
+            str(destination),
+            "--min-severity",
+            "critical",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert not destination.exists()
+
+
+def test_monitor_rejects_invalid_minimum_severity():
+    result = runner.invoke(
+        app,
+        ["monitor", str(SAMPLE_LOG), "--once", "--min-severity", "urgent"],
+    )
+
+    assert result.exit_code != 0
+    assert "--min-severity must be" in result.output
