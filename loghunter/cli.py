@@ -189,11 +189,17 @@ def analyze(
     severity: str | None = typer.Option(
         None, "--severity", help="Filter findings: low,medium,high,critical."
     ),
-    rules_file: Path | None = typer.Option(None, "--rules-file", help="Load validated custom rules from JSON."),
-    ip_reputation_feed: Path | None = typer.Option(None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."),
+    rules_file: Path | None = typer.Option(
+        None, "--rules-file", help="Load validated custom rules from JSON."
+    ),
+    ip_reputation_feed: Path | None = typer.Option(
+        None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."
+    ),
 ) -> None:
     """Analyze logs with optional time, identity, IP, custom-rule, and intelligence inputs."""
-    data = _report_data(file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed)
+    data = _report_data(
+        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed
+    )
     console.print(f"[bold]Analyzed:[/bold] {file}")
     console.print(f"Total parsed events after filters: {data['total_events']}")
     assessment = data["risk_assessment"]
