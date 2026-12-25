@@ -23,6 +23,14 @@ app = typer.Typer(
 console = Console()
 
 
+def _version_callback(value: bool) -> bool:
+    """Print the package version and exit when --version is supplied."""
+    if value:
+        console.print(f"CyberSentinel LogHunter {__version__}")
+        raise typer.Exit()
+    return value
+
+
 def _load_events(file: Path):
     if not file.is_file():
         raise typer.BadParameter(f"Log file does not exist: {file}")
@@ -59,14 +67,15 @@ def _report_data(file: Path) -> dict[str, object]:
 
 @app.callback()
 def main(
-    version: Optional[bool] = typer.Option(
-        None, "--version", help="Show the installed version and exit."
+    version: bool = typer.Option(
+        False,
+        "--version",
+        callback=_version_callback,
+        is_eager=True,
+        help="Show the installed version and exit.",
     ),
 ) -> None:
     """CyberSentinel LogHunter command-line entry point."""
-    if version:
-        console.print(f"CyberSentinel LogHunter {__version__}")
-        raise typer.Exit()
 
 
 @app.command()
