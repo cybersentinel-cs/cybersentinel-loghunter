@@ -62,9 +62,15 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
             raise ValueError(f"Custom rule {index} has an invalid rule_id.")
         if rule_id in seen_ids:
             raise ValueError(f"Duplicate custom rule_id: {rule_id}.")
-        if not isinstance(title, str) or not title.strip() or len(title) > 120:
+        if (
+            not isinstance(title, str) or not title.strip()
+            or len(title) > 120 or not title.isprintable()
+        ):
             raise ValueError(f"Custom rule {rule_id} has an invalid title.")
-        if not isinstance(event_type, str) or not event_type.strip() or len(event_type) > 80:
+        if (
+            not isinstance(event_type, str) or not event_type.strip()
+            or len(event_type) > 80 or not event_type.isprintable()
+        ):
             raise ValueError(f"Custom rule {rule_id} has an invalid event_type.")
         if (
             not isinstance(threshold, int) or isinstance(threshold, bool)
