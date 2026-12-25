@@ -37,7 +37,8 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures for the same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Same username receives failures on Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
 | AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside configured UTC hours | 06:00–22:00 UTC |
-| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events per account | 3 events / 300 seconds |\n| BEHAVIOR-NEW-SOURCE-IP-001 | Successful account logon from an IP absent from its approved local baseline | Opt-in baseline |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events per account | 3 events / 300 seconds |
+| BEHAVIOR-NEW-SOURCE-IP-001 | Successful account logon from an IP absent from its approved local baseline | Opt-in baseline |
 
 Thresholds and UTC login-hour boundaries are configurable through the DetectionConfig dataclass. The default allowed login interval is 06:00–22:00 UTC; overnight intervals are supported. Privileged-use detection correlates Linux sudo and Windows Event ID 4672 records by exact username. Event ID 4672 records special privileges assigned to a logon; it does not prove a privileged command was executed. These are triage heuristics, not proof of misuse. Cross-platform correlation requires an exact username match in normalized events and at least one failed event from each platform in the rolling window. It does not assume that identically named accounts on separate systems are the same identity; validate domain, tenant, and identity-provider context during triage.
 
