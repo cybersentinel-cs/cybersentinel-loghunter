@@ -27,12 +27,16 @@ def write_csv_report(data: dict[str, Any], destination: Path) -> None:
         "description",
         "source_ip",
         "event_count",
+        "mitre_techniques",
     ]
     with target.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         for finding in findings:
-            writer.writerow(finding)
+            row = dict(finding)
+            if isinstance(row.get("mitre_techniques"), (list, tuple)):
+                row["mitre_techniques"] = ";".join(row["mitre_techniques"])
+            writer.writerow(row)
 
 
 def write_text_report(data: dict[str, Any], destination: Path) -> None:
