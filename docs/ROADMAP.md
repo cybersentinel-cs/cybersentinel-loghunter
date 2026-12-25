@@ -31,7 +31,8 @@
 - [x] Add event summaries and analysis orchestration.
 - [x] Export JSON, CSV, and TXT reports.
 - [x] Add terminal commands for analysis, detection, and report generation.
-- [ ] Add severity filters and time-range filters.
+- [x] Add severity filters and time-range filters.
+- [x] Add exact username and source-IP filters to terminal analysis and reports.
 - [ ] Improve parser coverage for additional Linux distributions and services.
 
 ## Milestone 4 — Monitoring and portability
