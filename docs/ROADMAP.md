@@ -68,6 +68,6 @@
 - [ ] Add optional external threat-intelligence provider adapters and controlled feed refresh/caching.
 - [ ] Add environment-specific behavioral baselines.
 
-## Quality gates
+## Milestone 7 — Behavioral analysis and ATT&CK mapping\n\n- [x] Build explicit local behavioral baselines from trusted historical successful logons.\n- [x] Require a minimum historical sample before including an account.\n- [x] Detect successful logons from source IPs absent from an account baseline.\n- [x] Add baseline JSON validation, CLI workflow, tests, and operational guidance.\n- [x] Add reviewed MITRE ATT&CK Enterprise technique metadata to supported findings.\n- [x] Include technique IDs, names, tactics, and official references in JSON/CSV reports.\n- [x] Keep unsupported or ambiguous rule mappings intentionally empty.\n\n## Deferred enhancements\n\n- [ ] Optional external threat-intelligence provider adapters and controlled feed refresh/caching.\n- [ ] Broader behavioral features (host/device baselines, time-of-day profiles, geo/context enrichment) after reliable source metadata is available.\n- [ ] Windows Event Log live subscription and raw EVTX import.\n- [ ] Release hardening and a stable 1.0 compatibility policy.\n\n## Quality gates
 
 Each milestone includes automated tests, updated documentation, and clear usage examples. CI tests Python 3.10–3.13 and runs Ruff checks. Release builds validate wheel and source distributions before creating a GitHub Release.
