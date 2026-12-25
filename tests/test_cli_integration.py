@@ -305,7 +305,7 @@ def test_report_contains_mitre_attack_metadata(tmp_path):
     )
     assert brute_force["mitre_attack"][0]["technique_id"] == "T1110"
     assert brute_force["mitre_attack"][0]["name"] == "Brute Force"
-    assert report["mitre_attack_version"]
+    assert report["mitre_attack_metadata_snapshot"]
 
 
 def test_csv_report_serializes_mitre_attack_metadata(tmp_path):
