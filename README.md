@@ -61,7 +61,23 @@ cs-loghunter analyze /var/log/auth.log --ip-reputation-feed intel/ip-reputation.
 
 The feed is loaded and normalized once per analysis run. Keep it updated from a trusted provider, preserve its licensing and attribution requirements, and treat confidence values as provider assessments rather than certainty. External provider API adapters and automated feed refresh are not included.
 
-## Behavioral baselines\n\nBuild a baseline from a trusted historical log file, then explicitly enable it during analysis:\n\n~~~bash\ncs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json\ncs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json\ncs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --output reports/behavior.json\n~~~\n\nOnly accounts with at least three successful historical logons are included. The current behavioral detector flags successful logons from source IPs not present in that account's baseline. Unknown accounts and accounts with insufficient history are not scored. Baselines are local JSON, opt-in, environment-specific, and sensitive; regenerate them deliberately after approved network or identity changes. The detector does not infer geography or label an IP malicious.\n\n## MITRE ATT&CK mapping\n\nBuilt-in findings can include reviewed Enterprise ATT&CK technique IDs, names, tactics, and official technique URLs. The mapping is a static, version-labelled metadata snapshot; unmapped rules remain unmapped rather than receiving speculative techniques. ATT&CK references are investigative context, not proof of adversary activity.\n\n## Risk scoring
+## Behavioral baselines
+
+Build a baseline from a trusted historical log file, then explicitly enable it during analysis:
+
+~~~bash
+cs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json
+cs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json
+cs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --output reports/behavior.json
+~~~
+
+Only accounts with at least three successful historical logons and at least one observed source IP are included. The current behavioral detector flags successful logons from source IPs not present in that account's baseline. Unknown accounts and accounts with insufficient history are not scored. Baselines are local JSON, opt-in, environment-specific, and sensitive; regenerate them deliberately after approved network or identity changes. The detector does not infer geography or label an IP malicious.
+
+## MITRE ATT&CK mapping
+
+Built-in findings can include reviewed Enterprise ATT&CK technique IDs, names, tactics, and official technique URLs. The mapping is a static, version-labelled metadata snapshot; unmapped rules remain unmapped rather than receiving speculative techniques. ATT&CK references are investigative context, not proof of adversary activity.
+
+## Risk scoring
 
 Each finding receives a heuristic risk score from 0 to 100 and a risk band:
 
