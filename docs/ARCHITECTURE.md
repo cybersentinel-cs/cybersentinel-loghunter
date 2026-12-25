@@ -57,6 +57,14 @@ All rules require relevant event timestamps. Rules that correlate accounts also 
 
 Successful logons are checked against a configurable UTC hour interval. The default is 06:00 inclusive to 22:00 exclusive; overnight intervals are supported. Linux sudo and Windows special-privilege events are grouped by exact username and evaluated against a rolling count threshold. These rules are offline heuristics and do not establish whether an action was authorized.
 
+### Custom detection rules
+
+custom_rules.py loads a versioned JSON document and validates every field before evaluation. Rules are declarative event-count thresholds with a bounded rolling window and one grouping key (source_ip, username, or event_type). Rule IDs must use the CUSTOM- namespace. No expressions, scripts, shell commands, or dynamic imports are accepted.
+
+### IP threat-intelligence enrichment
+
+threat_intel.py loads an optional local JSON feed, validates IP addresses and metadata, rejects non-global addresses, and matches feed indicators against normalized event source IPs. Findings preserve feed source, confidence, tags, and last-seen metadata. The feed is loaded once per analysis invocation and held in memory for that run. No network request is made; external feed acquisition and provider adapters remain separate future work.
+
 ## Privacy and security
 
 Processing is local by default. Reports can contain sensitive operational data and should be stored with restrictive permissions. Log content is treated as data and is never executed.
