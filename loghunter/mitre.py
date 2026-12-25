@@ -2,7 +2,7 @@
 
 from loghunter.models import Finding
 
-ATTACK_VERSION = "Enterprise ATT&CK live reference checked 2026-12-25"
+ATTACK_METADATA_SNAPSHOT = "Enterprise ATT&CK metadata reviewed 2026-12-25"
 
 # Mappings are intentionally limited to behaviors directly represented by a rule.
 # A technique association is investigative context, not proof of adversary activity.
