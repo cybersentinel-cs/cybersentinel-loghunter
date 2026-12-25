@@ -255,3 +255,4 @@ def test_parse_sudo_service_event():
     assert event is not None
     assert event.service == "sudo"
     assert event.event_type == "sudo"
+    assert event.username == "alice"
