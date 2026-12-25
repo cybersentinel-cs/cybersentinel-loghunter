@@ -232,11 +232,19 @@ def report(
     file: Path = typer.Argument(..., exists=True, readable=True, help="Log file to analyze."),
     format: str = typer.Option("json", "--format", help="Report format: json, csv, or txt."),
     output: Path = typer.Option(Path("reports/loghunter-report.json"), "--output", "-o"),
-    since: str | None = typer.Option(None, "--since", help="Include events at or after this ISO-8601 datetime."),
-    until: str | None = typer.Option(None, "--until", help="Include events at or before this ISO-8601 datetime."),
+    since: str | None = typer.Option(
+        None, "--since", help="Include events at or after this ISO-8601 datetime."
+    ),
+    until: str | None = typer.Option(
+        None, "--until", help="Include events at or before this ISO-8601 datetime."
+    ),
     username: str | None = typer.Option(None, "--username", help="Filter by exact username."),
-    source_ip: str | None = typer.Option(None, "--ip", help="Filter by exact source IP address."),
-    severity: str | None = typer.Option(None, "--severity", help="Filter findings: low,medium,high,critical."),
+    source_ip: str | None = typer.Option(
+        None, "--ip", help="Filter by exact source IP address."
+    ),
+    severity: str | None = typer.Option(
+        None, "--severity", help="Filter findings: low,medium,high,critical."
+    ),
 ) -> None:
     """Generate a filtered JSON, CSV, or plain-text investigation report."""
     selected_format = format.lower()
