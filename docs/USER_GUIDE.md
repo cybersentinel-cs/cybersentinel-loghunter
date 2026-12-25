@@ -122,7 +122,7 @@ cs-loghunter analyze exports/windows-security.xml \
 
 Time boundaries are inclusive. Timezone-aware values are normalized to UTC. Events without timestamps are excluded when a time filter is active.
 
-## 5. Export reports
+## 7. Export reports
 
 ~~~bash
 cs-loghunter report /var/log/auth.log --format json --output reports/linux.json
@@ -132,7 +132,7 @@ cs-loghunter report exports/windows-security.xml --format txt --output reports/w
 
 The same time, username, IP, and severity filters can be applied to reports.
 
-## 6. Monitor a Linux log file
+## 8. Monitor a Linux log file
 
 ~~~bash
 cs-loghunter monitor /var/log/auth.log
@@ -145,7 +145,7 @@ The default behavior follows new records from the end of the file. --from-start 
 
 Live monitoring currently supports Linux text log files only. Windows Event Log subscription and live Windows event monitoring are not implemented.
 
-## 7. Write structured alert records
+## 9. Write structured alert records
 
 ~~~bash
 cs-loghunter monitor /var/log/auth.log \
@@ -155,11 +155,11 @@ cs-loghunter monitor /var/log/auth.log \
 
 JSONL stores one JSON object per line. Alert output is append-only and remains local. Protect alert files because they may contain usernames, hostnames, and source IP addresses. Email and webhook delivery are not included.
 
-## 8. Understand risk scores
+## 10. Understand risk scores
 
 Scores range from 0 to 100: low (0–24), medium (25–49), high (50–74), and critical (75–100). They are heuristic prioritization aids, not probabilities of compromise.
 
-## 9. Windows Event XML
+## 11. Windows Event XML
 
 The importer recognizes selected Windows Security Event IDs:
 
@@ -170,7 +170,7 @@ The importer recognizes selected Windows Security Event IDs:
 
 The Windows detection rules operate on normalized event types from the imported XML. They do not imply complete coverage of every Windows logon type, domain controller event, or identity-provider flow.
 
-## 10. Operational security
+## 12. Operational security
 
 - Analyze only systems and logs you are authorized to access.
 - Use least privilege when reading source files.
