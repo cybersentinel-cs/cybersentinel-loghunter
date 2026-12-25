@@ -10,6 +10,7 @@ from rich.table import Table
 
 from loghunter import __version__
 from loghunter.analyzer import analyze_events
+from loghunter.alerting import append_jsonl_alert, build_alert, meets_minimum_severity
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
 from loghunter.risk import risk_level, score_finding
@@ -270,14 +271,26 @@ def monitor(
     once: bool = typer.Option(
         False, "--once", help="Process currently available records and exit."
     ),
+    alert_output: Path | None = typer.Option(
+        None, "--alert-output", help="Append new alerts to this JSONL file."
+    ),
+    min_severity: str = typer.Option(
+        "low", "--min-severity", case_sensitive=False,
+        help="Minimum alert severity: low, medium, high, or critical."
+    ),
 ) -> None:
     """Follow a local log file and analyze appended authentication events."""
     from collections import deque
 
     if not file.is_file():
         raise typer.BadParameter(f"Log file does not exist: {file}")
+    min_severity = min_severity.lower()
+    if min_severity not in VALID_SEVERITIES:
+        raise typer.BadParameter("--min-severity must be low, medium, high, or critical.")
 
     console.print(f"[bold]Monitoring:[/bold] {file}")
+    if alert_output is not None:
+        console.print(f"[dim]JSONL alerts: {alert_output} (minimum: {min_severity})[/dim]")
     console.print(
         "[dim]Reading from beginning.[/dim]"
         if from_start
@@ -336,12 +349,22 @@ def monitor(
                     if key in reported_counts:
                         continue
                     reported_counts[key] = finding.event_count
-                    scored = _finding_dict(finding)
+                    if not meets_minimum_severity(finding.severity.lower(), min_severity):
+                        continue
+                    alert = build_alert(finding, str(file))
+                    if alert_output is not None:
+                        try:
+                            append_jsonl_alert(alert, alert_output)
+                        except OSError as exc:
+                            console.print(f"[red]Could not write alert output: {exc}[/red]")
+                            raise typer.Exit(2) from exc
                     console.print(
-                        f"[red][{finding.severity.upper()}][/red] "
-                        f"[{scored['risk_level'].upper()} {scored['risk_score']}/100] "
-                        f"{finding.title}: {finding.description}"
+                        f"[red][{alert['severity'].upper()}][/red] "
+                        f"[{alert['risk_level'].upper()} {alert['risk_score']}/100] "
+                        f"{alert['title']}: {alert['description']}"
                     )
+                    if alert_output is not None:
+                        console.print(f"[dim]Alert saved: {alert['alert_id']}[/dim]")
 
             if once:
                 break
