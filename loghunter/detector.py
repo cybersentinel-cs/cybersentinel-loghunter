@@ -403,7 +403,7 @@ def detect_cross_platform_account_attack(
                             f"{platform_counts['windows']} Windows) within "
                             f"{config.time_window_seconds} seconds. "
                             "Observed source IPs: "
-                            f"{', '.join(source_ips) if source_ips else 'unknown'}.",
+                            f"{', '.join(source_ips) if source_ips else 'unknown'}."
                         ),
                         event_count=len(active),
                     )
