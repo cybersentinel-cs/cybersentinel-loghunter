@@ -62,7 +62,7 @@ Thresholds and login-hour boundaries can be adjusted through the DetectionConfig
 ### Advanced activity rules
 
 - Unusual-hours detection examines successful Linux and Windows logons only. Its default allowed interval is 06:00–22:00 UTC; successful logons outside it produce a medium-severity finding. Configure the UTC interval to match the environment and investigate legitimate shifts, service accounts, and timezone differences. Explicitly zoned timestamps are normalized to UTC; timezone-less records retain their recorded wall-clock hour, so normalize those sources to UTC before relying on this rule.
-- Privileged-use detection groups Linux sudo and Windows Event ID 4672 events by exact username. Three or more events within five minutes produce a high-severity finding by default. It does not decide whether a command or privilege assignment was authorized; review surrounding audit records.
+- Privileged-use detection groups Linux sudo and Windows Event ID 4672 events by exact username. Three or more events within five minutes produce a high-severity finding by default. Windows Event ID 4672 records special privileges assigned to a logon; it does not prove that a privileged command was executed. The rule does not decide whether an action was authorized; review surrounding audit records.
 
 ## 4. Filter an investigation
 
