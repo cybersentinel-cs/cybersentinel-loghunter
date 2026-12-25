@@ -163,11 +163,19 @@ def main(
 def analyze(
     file: Path = typer.Argument(..., exists=True, readable=True, help="Log file to analyze."),
     show_ips: bool = typer.Option(False, "--show-ips", help="Display source IP addresses."),
-    since: str | None = typer.Option(None, "--since", help="Include events at or after this ISO-8601 datetime."),
-    until: str | None = typer.Option(None, "--until", help="Include events at or before this ISO-8601 datetime."),
+    since: str | None = typer.Option(
+        None, "--since", help="Include events at or after this ISO-8601 datetime."
+    ),
+    until: str | None = typer.Option(
+        None, "--until", help="Include events at or before this ISO-8601 datetime."
+    ),
     username: str | None = typer.Option(None, "--username", help="Filter by exact username."),
-    source_ip: str | None = typer.Option(None, "--ip", help="Filter by exact source IP address."),
-    severity: str | None = typer.Option(None, "--severity", help="Filter findings: low,medium,high,critical."),
+    source_ip: str | None = typer.Option(
+        None, "--ip", help="Filter by exact source IP address."
+    ),
+    severity: str | None = typer.Option(
+        None, "--severity", help="Filter findings: low,medium,high,critical."
+    ),
 ) -> None:
     """Analyze logs with optional time, identity, IP, and severity filters."""
     data = _report_data(file, since, until, username, source_ip, severity)
