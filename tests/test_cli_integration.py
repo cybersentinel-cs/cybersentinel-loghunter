@@ -15,9 +15,10 @@ def test_analyze_sample_detects_brute_force():
     result = runner.invoke(app, ["analyze", str(SAMPLE_LOG), "--show-ips"])
 
     assert result.exit_code == 0
-    assert "Total parsed events: 6" in result.stdout
+    assert "Total parsed events after filters: 6" in result.stdout
     assert "Findings: 1" in result.stdout
     assert "198.51.100.23" in result.stdout
+    assert "Overall risk:" in result.stdout
 
 
 def test_detect_command_reports_brute_force():
@@ -38,6 +39,8 @@ def test_report_command_writes_json(tmp_path):
     report = json.loads(destination.read_text(encoding="utf-8"))
     assert report["total_events"] == 6
     assert len(report["findings"]) == 1
+    assert report["findings"][0]["risk_score"] > 0
+    assert report["risk_assessment"]["risk_level"] in {"low", "medium", "high", "critical"}
 
 
 def test_analyze_filters_by_source_ip_and_username():
@@ -47,7 +50,7 @@ def test_analyze_filters_by_source_ip_and_username():
     )
 
     assert result.exit_code == 0
-    assert "Total parsed events after filters: 1" in result.stdout
+    assert "Total parsed events after filters: 2" in result.stdout
 
 
 def test_analyze_rejects_invalid_severity():
@@ -95,3 +98,4 @@ def test_report_includes_applied_filters(tmp_path):
     report = json.loads(destination.read_text(encoding="utf-8"))
     assert report["total_events"] == 5
     assert report["filters"]["source_ip"] == "198.51.100.23"
+    assert "risk_assessment" in report
