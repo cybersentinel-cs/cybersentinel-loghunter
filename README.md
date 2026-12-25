@@ -28,7 +28,7 @@ CyberSentinel LogHunter parses supported Linux syslog and SSH authentication rec
 | `SSH-AUTH-SUCCESS-AFTER-FAILURES-001` | Successful login after failures for the same IP and username | 3 failures / 300 seconds |
 | `SSH-DISTRIBUTED-BRUTE-FORCE-001` | Multiple IPs targeting one username | 10 failures from at least 3 IPs / 300 seconds |
 
-Thresholds are configurable through the `DetectionConfig` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives.
+Thresholds are configurable through the `DetectionConfig` dataclass. A finding is an investigation lead, not proof of compromise. The post-failure success rule deliberately requires the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration to avoid repeatedly rescanning the same event history on large inputs.
 
 ## Requirements
 
