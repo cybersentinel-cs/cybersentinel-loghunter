@@ -171,3 +171,98 @@ def test_monitor_rejects_invalid_minimum_severity():
     )
 
     assert result.exit_code == 2
+
+
+
+def test_analyze_accepts_custom_rules_file(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text(
+        "Dec 25 10:00:00 host sshd[1]: Failed password for alice from 8.8.8.8 port 50001 ssh2\n"
+        "Dec 25 10:00:10 host sshd[2]: Failed password for alice from 8.8.8.8 port 50002 ssh2\n",
+        encoding="utf-8",
+    )
+    rules_file = tmp_path / "rules.json"
+    rules_file.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "rules": [
+                    {
+                        "rule_id": "CUSTOM-CLI-001",
+                        "title": "Custom SSH failure rule",
+                        "event_type": "auth_failed",
+                        "threshold": 2,
+                        "window_seconds": 60,
+                        "group_by": "source_ip",
+                        "severity": "high",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        app,
+        ["analyze", str(log_file), "--rules-file", str(rules_file)],
+    )
+
+    assert result.exit_code == 0
+    assert "Custom SSH failure rule" in result.stdout
+
+
+def test_report_accepts_local_ip_reputation_feed(tmp_path):
+    log_file = tmp_path / "auth.log"
+    log_file.write_text(
+        "Dec 25 10:00:00 host sshd[1]: Failed password for alice from 8.8.8.8 port 50001 ssh2\n",
+        encoding="utf-8",
+    )
+    feed_file = tmp_path / "feed.json"
+    feed_file.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "source": "CLI Test Feed",
+                "indicators": [
+                    {"ip": "8.8.8.8", "confidence": 90, "tags": ["test-indicator"]}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    destination = tmp_path / "intel-report.json"
+
+    result = runner.invoke(
+        app,
+        [
+            "report",
+            str(log_file),
+            "--ip-reputation-feed",
+            str(feed_file),
+            "--output",
+            str(destination),
+        ],
+    )
+
+    assert result.exit_code == 0
+    report = json.loads(destination.read_text(encoding="utf-8"))
+    intel = [
+        finding
+        for finding in report["findings"]
+        if finding["rule_id"] == "THREAT-INTEL-IP-MATCH-001"
+    ]
+    assert len(intel) == 1
+    assert "CLI Test Feed" in intel[0]["description"]
+
+
+def test_analyze_rejects_invalid_custom_rules_file(tmp_path):
+    rules_file = tmp_path / "invalid.json"
+    rules_file.write_text("{not-json", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        ["analyze", str(SAMPLE_LOG), "--rules-file", str(rules_file)],
+    )
+
+    assert result.exit_code != 0
+    assert "Could not load custom rules" in result.output
