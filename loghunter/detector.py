@@ -214,3 +214,195 @@ def detect_distributed_brute_force(
                 )
                 break
     return sorted(findings, key=lambda finding: finding.title)
+
+
+
+def detect_windows_brute_force(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Detect repeated Windows authentication failures from one source IP."""
+    _validate_config(config)
+    failures: dict[str, list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.event_type == "windows_auth_failed"
+            and event.source_ip
+            and event.timestamp
+        ):
+            failures[event.source_ip].append(event)
+
+    findings = []
+    for source_ip, records in failures.items():
+        window = _first_threshold_window(
+            records, config.windows_failed_login_threshold, config.time_window_seconds
+        )
+        if window:
+            findings.append(
+                Finding(
+                    rule_id="WINDOWS-BRUTE-FORCE-001",
+                    severity="high",
+                    title="Repeated Windows authentication failures",
+                    description=(
+                        f"{len(window)} Windows authentication failures from {source_ip} "
+                        f"were observed within {config.time_window_seconds} seconds."
+                    ),
+                    source_ip=source_ip,
+                    event_count=len(window),
+                )
+            )
+    return sorted(findings, key=lambda finding: finding.source_ip or "")
+
+
+def detect_windows_username_targeting(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Detect repeated Windows authentication failures against one username."""
+    _validate_config(config)
+    failures: dict[str, list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.event_type == "windows_auth_failed"
+            and event.username
+            and event.timestamp
+        ):
+            failures[event.username].append(event)
+
+    findings = []
+    for username, records in failures.items():
+        window = _first_threshold_window(
+            records,
+            config.username_failed_login_threshold,
+            config.time_window_seconds,
+        )
+        if window:
+            ips = {record.source_ip for record in window if record.source_ip}
+            findings.append(
+                Finding(
+                    rule_id="WINDOWS-BRUTE-FORCE-002",
+                    severity="medium",
+                    title="Repeated Windows authentication failures against one account",
+                    description=(
+                        f"Windows account '{username}' received {len(window)} failed "
+                        f"authentication attempts within {config.time_window_seconds} seconds."
+                    ),
+                    source_ip=next(iter(ips)) if len(ips) == 1 else None,
+                    event_count=len(window),
+                )
+            )
+    return sorted(findings, key=lambda finding: finding.title)
+
+
+def detect_windows_success_after_failures(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Detect a Windows logon success after repeated failures for the same IP and account."""
+    _validate_config(config)
+    grouped: dict[tuple[str, str], list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.timestamp
+            and event.source_ip
+            and event.username
+            and event.event_type in {"windows_auth_failed", "windows_auth_success"}
+        ):
+            grouped[(event.source_ip, event.username)].append(event)
+
+    findings = []
+    for (source_ip, username), records in grouped.items():
+        records.sort(key=lambda item: item.timestamp)
+        recent_failures: deque[LogEvent] = deque()
+        for event in records:
+            if event.event_type == "windows_auth_failed":
+                recent_failures.append(event)
+                while (
+                    event.timestamp - recent_failures[0].timestamp
+                ).total_seconds() > config.time_window_seconds:
+                    recent_failures.popleft()
+            elif event.event_type == "windows_auth_success":
+                while recent_failures and (
+                    event.timestamp - recent_failures[0].timestamp
+                ).total_seconds() > config.time_window_seconds:
+                    recent_failures.popleft()
+                if len(recent_failures) >= config.success_after_failures_threshold:
+                    findings.append(
+                        Finding(
+                            rule_id="WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001",
+                            severity="high",
+                            title="Successful Windows logon after repeated failures",
+                            description=(
+                                f"Windows account '{username}' logged on successfully from "
+                                f"{source_ip} after {len(recent_failures)} failed attempts "
+                                f"within {config.time_window_seconds} seconds."
+                            ),
+                            source_ip=source_ip,
+                            event_count=len(recent_failures) + 1,
+                        )
+                    )
+                    break
+    return sorted(findings, key=lambda finding: finding.source_ip or "")
+
+
+def detect_cross_platform_account_attack(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Correlate failed authentication against one account across Linux and Windows."""
+    _validate_config(config)
+    failures: dict[str, list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.timestamp
+            and event.username
+            and event.event_type in {"auth_failed", "windows_auth_failed"}
+        ):
+            failures[event.username].append(event)
+
+    findings = []
+    for username, records in failures.items():
+        ordered = sorted(records, key=lambda item: item.timestamp)
+        active: deque[LogEvent] = deque()
+        platform_counts: dict[str, int] = {"linux": 0, "windows": 0}
+        for event in ordered:
+            platform = "windows" if event.event_type == "windows_auth_failed" else "linux"
+            active.append(event)
+            platform_counts[platform] += 1
+            while (
+                event.timestamp - active[0].timestamp
+            ).total_seconds() > config.time_window_seconds:
+                expired = active.popleft()
+                expired_platform = (
+                    "windows" if expired.event_type == "windows_auth_failed" else "linux"
+                )
+                platform_counts[expired_platform] -= 1
+
+            if (
+                len(active) >= config.cross_platform_failed_login_threshold
+                and all(
+                    platform_counts[name] >= config.cross_platform_min_events_per_platform
+                    for name in ("linux", "windows")
+                )
+            ):
+                source_ips = sorted(
+                    {item.source_ip for item in active if item.source_ip}
+                )
+                findings.append(
+                    Finding(
+                        rule_id="CROSS-PLATFORM-AUTH-ATTACK-001",
+                        severity="high",
+                        title="Authentication failures against one account across platforms",
+                        description=(
+                            f"Account '{username}' received {len(active)} failed "
+                            f"authentication attempts across Linux and Windows "
+                            f"({platform_counts['linux']} Linux, "
+                            f"{platform_counts['windows']} Windows) within "
+                            f"{config.time_window_seconds} seconds. "
+                            f"Observed source IPs: {', '.join(source_ips) if source_ips else 'unknown'}."
+                        ),
+                        event_count=len(active),
+                    )
+                )
+                break
+    return sorted(findings, key=lambda finding: finding.title)
