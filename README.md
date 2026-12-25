@@ -4,7 +4,7 @@
 
 CyberSentinel LogHunter parses supported Linux syslog and SSH authentication records, summarizes authentication activity, detects suspicious authentication patterns, and exports analysis reports.
 
-> **Project status:** Linux parsing, four SSH authentication detection rules, analysis, CLI reporting, automated tests, and CI are implemented. Live monitoring and Windows event-log support are not implemented yet.
+> **Project status:** Linux parsing, four SSH authentication detection rules, analysis, CLI reporting, automated tests, and CI are implemented. Live file monitoring is implemented; Windows event-log support is not implemented yet.
 
 ## Current capabilities
 
@@ -19,6 +19,7 @@ CyberSentinel LogHunter parses supported Linux syslog and SSH authentication rec
 - Filter investigations by ISO-8601 time range, exact username, source IP, and finding severity.
 - Apply the same investigation filters to exported reports and record the selected filters in JSON output.
 - Export JSON, CSV, and plain-text reports.
+- Follow local log files for new records, including basic log rotation and truncation handling.
 - Process files locally; log contents are not uploaded by the tool.
 
 ## Detection rules
@@ -106,7 +107,31 @@ cs-loghunter --help
 cs-loghunter --version
 ```
 
-The monitor command is reserved for a future release and currently displays an implementation notice.
+Follow new records as they are appended (starts at end of file by default):
+
+```bash
+cs-loghunter monitor /var/log/auth.log
+```
+
+Analyze existing records first, then continue following the file:
+
+```bash
+cs-loghunter monitor /var/log/auth.log --from-start
+```
+
+Process the current file contents and exit (useful for validation and automation):
+
+```bash
+cs-loghunter monitor samples/auth.log --from-start --once
+```
+
+Adjust the polling interval (minimum 0.1 seconds):
+
+```bash
+cs-loghunter monitor /var/log/auth.log --interval 0.5
+```
+
+Monitoring keeps a bounded in-memory history of recent events so multi-event detection rules can correlate activity. Findings are emitted when their observed event count increases. The process can be stopped with `Ctrl+C`.
 
 ## Detection limitations
 
