@@ -39,4 +39,4 @@ jobs:
 
       - name: Run Ruff
         if: matrix.python-version == '3.11'
-        run: ruff check .
+        run: ruff check . --select E,F
