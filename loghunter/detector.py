@@ -16,6 +16,9 @@ def _validate_config(config: DetectionConfig) -> None:
         config.success_after_failures_threshold,
         config.distributed_failed_login_threshold,
         config.distributed_min_source_ips,
+        config.windows_failed_login_threshold,
+        config.cross_platform_failed_login_threshold,
+        config.cross_platform_min_events_per_platform,
     )
     if any(
         not isinstance(value, int) or isinstance(value, bool) or value < 1
