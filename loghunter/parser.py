@@ -6,7 +6,7 @@ import ipaddress
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator
+from collections.abc import Iterator
 
 from loghunter.models import LogEvent
 
@@ -22,7 +22,7 @@ _ISO_RE = re.compile(
 )
 _IP_RE = re.compile(r"\b(?:from|for)\s+(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,})\b")
 _USER_RE = re.compile(r"(?:for|user)\s+(?:invalid user\s+)?(?P<user>[\w.@-]+)")
-_FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN", re.I)
+_FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN", re.IGNORECASE)
 _SUCCESS_RE = re.compile(r"Accepted (?:password|publickey)|session opened for user", re.I)
 
 
@@ -37,7 +37,10 @@ def _parse_timestamp(match: re.Match[str]) -> datetime | None:
         except ValueError:
             return None
     try:
-        value = f"{datetime.now().year} {match.group('month')} {match.group('day')} {match.group('time')}"
+        value = (
+            f"{datetime.now().year} {match.group('month')} "
+            f"{match.group('day')} {match.group('time')}"
+        )
         return datetime.strptime(value, "%Y %b %d %H:%M:%S")
     except ValueError:
         return None
