@@ -19,12 +19,21 @@ def _validate_config(config: DetectionConfig) -> None:
         config.windows_failed_login_threshold,
         config.cross_platform_failed_login_threshold,
         config.cross_platform_min_events_per_platform,
+        config.privileged_use_threshold,
     )
     if any(
         not isinstance(value, int) or isinstance(value, bool) or value < 1
         for value in thresholds
     ):
         raise ValueError("Detection thresholds must be positive integers.")
+    hours = (config.unusual_login_start_hour_utc, config.unusual_login_end_hour_utc)
+    if any(
+        not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 23
+        for value in hours
+    ):
+        raise ValueError("UTC login hours must be integers between 0 and 23.")
+    if hours[0] == hours[1]:
+        raise ValueError("UTC login start and end hours must be different.")
 
 
 def _first_threshold_window(
@@ -409,4 +418,97 @@ def detect_cross_platform_account_attack(
                     )
                 )
                 break
+    return sorted(findings, key=lambda finding: finding.title)
+
+
+
+def detect_unusual_login_hours(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Detect successful logons outside the configured UTC login-hour interval."""
+    _validate_config(config)
+    unusual: dict[str, list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.timestamp
+            and event.username
+            and event.event_type in {"auth_success", "windows_auth_success"}
+        ):
+            hour = event.timestamp.hour
+            start = config.unusual_login_start_hour_utc
+            end = config.unusual_login_end_hour_utc
+            inside_window = (
+                start <= hour < end
+                if start < end
+                else hour >= start or hour < end
+            )
+            if not inside_window:
+                unusual[event.username].append(event)
+
+    findings = []
+    for username, records in unusual.items():
+        findings.append(
+            Finding(
+                rule_id="AUTH-UNUSUAL-HOURS-001",
+                severity="medium",
+                title="Successful login outside configured UTC hours",
+                description=(
+                    f"Account '{username}' had {len(records)} successful login(s) "
+                    f"outside the configured UTC interval "
+                    f"[{config.unusual_login_start_hour_utc:02d}:00, "
+                    f"{config.unusual_login_end_hour_utc:02d}:00). "
+                    "Validate the account's schedule, timezone, and operational context."
+                ),
+                source_ip=records[0].source_ip,
+                event_count=len(records),
+            )
+        )
+    return sorted(findings, key=lambda finding: finding.title)
+
+
+def detect_privileged_account_usage(
+    events: Iterable[LogEvent],
+    config: DetectionConfig = DEFAULT_CONFIG,
+) -> list[Finding]:
+    """Detect repeated Linux sudo or Windows special-privilege events per account."""
+    _validate_config(config)
+    privileged: dict[str, list[LogEvent]] = defaultdict(list)
+    for event in events:
+        if (
+            event.timestamp
+            and event.username
+            and event.event_type in {"sudo", "windows_privilege_use"}
+        ):
+            privileged[event.username].append(event)
+
+    findings = []
+    for username, records in privileged.items():
+        window = _first_threshold_window(
+            records,
+            config.privileged_use_threshold,
+            config.time_window_seconds,
+        )
+        if window:
+            platforms = {
+                "Windows" if item.event_type == "windows_privilege_use" else "Linux"
+                for item in window
+            }
+            findings.append(
+                Finding(
+                    rule_id="PRIVILEGED-ACCOUNT-USE-001",
+                    severity="high",
+                    title="Repeated privileged account activity",
+                    description=(
+                        f"Account '{username}' generated {len(window)} privileged-use "
+                        f"events across {', '.join(sorted(platforms))} within "
+                        f"{config.time_window_seconds} seconds. Review command context, "
+                        "target account, and authorization."
+                    ),
+                    source_ip=next(
+                        (item.source_ip for item in window if item.source_ip), None
+                    ),
+                    event_count=len(window),
+                )
+            )
     return sorted(findings, key=lambda finding: finding.title)
