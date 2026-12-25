@@ -43,7 +43,7 @@ def test_scores_are_capped_at_one_hundred():
 
 
 def test_unknown_rule_receives_conservative_default_score():
-    result = score_finding(make_finding("CUSTOM-RULE", 0))
+    result = score_finding(make_finding("THIRD-PARTY-RULE", 0))
 
     assert result == {"risk_score": 10, "risk_level": "low"}
 
@@ -62,3 +62,12 @@ def test_new_milestone_six_rules_have_explicit_risk_baselines():
 
     assert unusual_hours == {"risk_score": 34, "risk_level": "medium"}
     assert privileged == {"risk_score": 61, "risk_level": "high"}
+
+
+
+def test_custom_and_threat_intelligence_findings_use_severity_aware_scores():
+    custom = make_finding("CUSTOM-SSH-001", 1)
+    intel = make_finding("THREAT-INTEL-IP-MATCH-001", 1)
+
+    assert score_finding(custom) == {"risk_score": 57, "risk_level": "high"}
+    assert score_finding(intel) == {"risk_score": 57, "risk_level": "high"}
