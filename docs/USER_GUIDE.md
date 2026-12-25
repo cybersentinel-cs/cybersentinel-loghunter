@@ -43,7 +43,8 @@ LogHunter currently runs eleven built-in rules:
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures from same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Failures against one username across Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
 | AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside the configured UTC window | 06:00–22:00 UTC by default |
-| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events for one username | 3 events / 300 seconds |\n| BEHAVIOR-NEW-SOURCE-IP-001 | Successful logon from a source IP absent from an account's opt-in baseline | Opt-in baseline |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events for one username | 3 events / 300 seconds |
+| BEHAVIOR-NEW-SOURCE-IP-001 | Successful logon from a source IP absent from an account's opt-in baseline | Opt-in baseline |
 
 ### Cross-platform correlation
 
