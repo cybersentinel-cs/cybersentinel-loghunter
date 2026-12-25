@@ -114,3 +114,15 @@ def test_feed_rejects_non_string_and_control_character_metadata(tmp_path):
     write_feed(path, [{"ip": "8.8.8.8", "tags": ["bad\nvalue"]}])
     with pytest.raises(ValueError, match="tags"):
         load_ip_reputation_feed(path)
+
+
+
+def test_boolean_feed_schema_version_is_rejected(tmp_path):
+    path = tmp_path / "feed.json"
+    path.write_text(
+        json.dumps({"schema_version": True, "source": "feed", "indicators": []}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="schema_version 1"):
+        load_ip_reputation_feed(path)
