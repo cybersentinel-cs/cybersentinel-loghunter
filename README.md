@@ -4,7 +4,7 @@
 
 CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Security Event XML exports, summarizes authentication activity, detects suspicious authentication patterns, correlates account attacks across platforms, and exports investigation reports.
 
-> **Project status:** Linux and Windows XML authentication parsing, eight authentication detection rules, cross-platform account correlation, CLI reporting, monitoring, alert output, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows Event Log live monitoring is not included.
+> **Project status:** Linux and Windows XML authentication parsing, ten authentication detection rules, cross-platform account correlation, CLI reporting, monitoring, alert output, automated tests, and CI are implemented. Live file monitoring currently follows Linux text log files; Windows Event Log live monitoring is not included.
 
 ## Current capabilities
 
@@ -36,8 +36,10 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 | WINDOWS-BRUTE-FORCE-002 | Repeated Windows failures against one username | 5 failures / 300 seconds |
 | WINDOWS-AUTH-SUCCESS-AFTER-FAILURES-001 | Windows success after failures for the same IP and username | 3 failures / 300 seconds |
 | CROSS-PLATFORM-AUTH-ATTACK-001 | Same username receives failures on Linux and Windows | 6 total, at least 1 per platform / 300 seconds |
+| AUTH-UNUSUAL-HOURS-001 | Successful Linux/Windows logons outside configured UTC hours | 06:00–22:00 UTC |
+| PRIVILEGED-ACCOUNT-USE-001 | Repeated Linux sudo or Windows special-privilege events per account | 3 events / 300 seconds |
 
-Thresholds are configurable through the DetectionConfig dataclass. Cross-platform correlation requires an exact username match in normalized events and at least one failed event from each platform in the rolling window. It does not assume that identically named accounts on separate systems are the same identity; validate domain, tenant, and identity-provider context during triage.
+Thresholds and UTC login-hour boundaries are configurable through the DetectionConfig dataclass. The default allowed login interval is 06:00–22:00 UTC; overnight intervals are supported. Privileged-use detection correlates Linux sudo and Windows Event ID 4672 records by exact username. These are triage heuristics, not proof of misuse. Cross-platform correlation requires an exact username match in normalized events and at least one failed event from each platform in the rolling window. It does not assume that identically named accounts on separate systems are the same identity; validate domain, tenant, and identity-provider context during triage.
 
 A finding is an investigation lead, not proof of compromise. Success-after-failures rules require the same source IP and username to reduce false positives. Detection uses sorted rolling windows and deque-based expiration.
 
