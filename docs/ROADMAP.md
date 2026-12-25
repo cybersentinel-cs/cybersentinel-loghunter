@@ -38,7 +38,7 @@
 
 ## Milestone 4 — Monitoring and portability
 
-- [ ] Add safe file-follow monitoring.
+- [x] Add safe file-follow monitoring.
 - [ ] Improve Windows support through exported event logs.
 - [ ] Add packaging and release workflows.
 - [ ] Publish installation and usage documentation for end users.
