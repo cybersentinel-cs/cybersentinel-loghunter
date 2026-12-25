@@ -82,13 +82,18 @@ def load_behavioral_baseline(path: Path) -> dict[str, Any]:
         generated_at = datetime.fromisoformat(data["generated_at"].replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError("Baseline generated_at must be a valid ISO-8601 timestamp.") from exc
-    if generated_at.tzinfo is None or generated_at.utcoffset() != timezone.utc.utcoffset(generated_at):
+    if (
+        generated_at.tzinfo is None
+        or generated_at.utcoffset() != timezone.utc.utcoffset(generated_at)
+    ):
         raise ValueError("Baseline generated_at must include a UTC timezone.")
     if type(data["minimum_events"]) is not int or data["minimum_events"] != MIN_BASELINE_EVENTS:
         raise ValueError(f"Baseline minimum_events must equal {MIN_BASELINE_EVENTS}.")
     accounts = data["accounts"]
     if not isinstance(accounts, dict) or not accounts or len(accounts) > 100000:
-        raise ValueError("Baseline accounts must be a non-empty object with at most 100000 entries.")
+        raise ValueError(
+            "Baseline accounts must be a non-empty object with at most 100000 entries."
+        )
     for username, record in accounts.items():
         if not isinstance(username, str) or not username or not username.isprintable():
             raise ValueError("Baseline usernames must be non-empty printable strings.")
