@@ -13,6 +13,7 @@ _RULE_BASE_SCORES = {
     "CROSS-PLATFORM-AUTH-ATTACK-001": 60,
     "AUTH-UNUSUAL-HOURS-001": 30,
     "PRIVILEGED-ACCOUNT-USE-001": 55,
+    "THREAT-INTEL-IP-MATCH-001": 45,
 }
 
 
@@ -29,7 +30,13 @@ def risk_level(score: int) -> str:
 
 def score_finding(finding: Finding) -> dict[str, int | str]:
     """Return a bounded heuristic score; this is not a probability of compromise."""
-    base_score = _RULE_BASE_SCORES.get(finding.rule_id, 10)
+    custom_severity_scores = {"low": 15, "medium": 30, "high": 55, "critical": 75}
+    base_score = _RULE_BASE_SCORES.get(
+        finding.rule_id,
+        custom_severity_scores.get(finding.severity.lower(), 10)
+        if finding.rule_id.startswith("CUSTOM-")
+        else 10,
+    )
     volume_bonus = min(max(finding.event_count, 0), 10) * 2
     score = min(100, base_score + volume_bonus)
     return {"risk_score": score, "risk_level": risk_level(score)}
