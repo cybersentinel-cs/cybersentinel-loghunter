@@ -13,7 +13,7 @@ from loghunter.analyzer import analyze_events
 from loghunter.custom_rules import load_custom_rules
 from loghunter.threat_intel import load_ip_reputation_feed
 from loghunter.behavioral import load_behavioral_baseline, write_behavioral_baseline
-from loghunter.mitre import ATTACK_VERSION, TECHNIQUES
+from loghunter.mitre import ATTACK_METADATA_SNAPSHOT, TECHNIQUES
 from loghunter.alerting import append_jsonl_alert, build_alert, meets_minimum_severity
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
@@ -152,7 +152,7 @@ def _report_data(
     return {
         "tool": "CyberSentinel LogHunter",
         "version": __version__,
-        "mitre_attack_version": ATTACK_VERSION,
+        "mitre_attack_metadata_snapshot": ATTACK_METADATA_SNAPSHOT,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_file": str(file),
         "total_events": len(filtered),
