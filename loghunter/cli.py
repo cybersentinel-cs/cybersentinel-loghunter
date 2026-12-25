@@ -309,7 +309,7 @@ def monitor(
             processed = False
             for raw in handle:
                 processed = True
-                event = parse_line(raw.rstrip("\\r\\n"), str(file))
+                event = parse_line(raw.rstrip("\r\n"), str(file))
                 if event is None:
                     continue
                 recent_events.append(event)
@@ -333,7 +333,7 @@ def monitor(
             if not processed:
                 time.sleep(interval)
     except KeyboardInterrupt:
-        console.print("\\n[yellow]Monitoring stopped by user.[/yellow]")
+        console.print("\n[yellow]Monitoring stopped by user.[/yellow]")
     finally:
         handle.close()
 
