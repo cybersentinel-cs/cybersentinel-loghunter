@@ -39,6 +39,9 @@
 ## Milestone 4 — Monitoring and portability
 
 - [x] Add safe file-follow monitoring.
+- [x] Build structured, schema-versioned security alerts with heuristic risk context.
+- [x] Integrate severity filtering and append-only JSONL alert output into live monitoring.
+- [x] Add automated coverage for alert serialization, filtering, append behavior, and CLI integration.
 - [ ] Improve Windows support through exported event logs.
 - [ ] Add packaging and release workflows.
 - [ ] Publish installation and usage documentation for end users.
