@@ -302,13 +302,16 @@ def report(
     ip_reputation_feed: Path | None = typer.Option(
         None, "--ip-reputation-feed", help="Opt in to a local IP intelligence JSON feed."
     ),
+    baseline_file: Path | None = typer.Option(
+        None, "--baseline-file", help="Use a trusted local account behavior baseline JSON."
+    ),
 ) -> None:
     """Generate a filtered report with optional custom rules, intelligence, and baseline."""
     selected_format = format.lower()
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
     data = _report_data(
-        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed
+        file, since, until, username, source_ip, severity, rules_file, ip_reputation_feed, baseline_file
     )
     destination = output
     if output == Path("reports/loghunter-report.json") and selected_format != "json":
