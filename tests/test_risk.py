@@ -1,0 +1,47 @@
+"""Unit tests for heuristic finding risk scoring."""
+
+from loghunter.models import Finding
+from loghunter.risk import risk_level, score_finding
+
+
+def make_finding(rule_id: str, event_count: int = 5) -> Finding:
+    return Finding(
+        rule_id=rule_id,
+        severity="high",
+        title="Synthetic finding",
+        description="Synthetic test evidence.",
+        event_count=event_count,
+    )
+
+
+def test_risk_score_increases_with_event_volume():
+    low_volume = score_finding(make_finding("SSH-BRUTE-FORCE-001", 2))
+    high_volume = score_finding(make_finding("SSH-BRUTE-FORCE-001", 8))
+
+    assert high_volume["risk_score"] > low_volume["risk_score"]
+
+
+def test_success_after_failures_has_high_base_risk():
+    result = score_finding(make_finding("SSH-AUTH-SUCCESS-AFTER-FAILURES-001", 5))
+
+    assert result == {"risk_score": 80, "risk_level": "critical"}
+
+
+def test_scores_are_capped_at_one_hundred():
+    result = score_finding(make_finding("SSH-DISTRIBUTED-BRUTE-FORCE-001", 100))
+
+    assert result["risk_score"] == 80
+    assert result["risk_score"] <= 100
+
+
+def test_unknown_rule_receives_conservative_default_score():
+    result = score_finding(make_finding("CUSTOM-RULE", 0))
+
+    assert result == {"risk_score": 10, "risk_level": "low"}
+
+
+def test_risk_level_boundaries():
+    assert risk_level(24) == "low"
+    assert risk_level(25) == "medium"
+    assert risk_level(50) == "high"
+    assert risk_level(75) == "critical"
