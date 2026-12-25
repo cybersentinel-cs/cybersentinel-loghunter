@@ -1,14 +1,88 @@
-"""Log parsing interfaces and format-specific parsers."""
+"""Parsers for common Linux syslog and SSH authentication records."""
 
+from __future__ import annotations
+
+import ipaddress
+import re
+from datetime import datetime
 from pathlib import Path
 from typing import Iterator
 
 from loghunter.models import LogEvent
 
+_SYSLOG_RE = re.compile(
+    r"^(?P<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+    r"(?P<day>\d{1,2})\s+(?P<time>\d{2}:\d{2}:\d{2})\s+"
+    r"(?P<host>\S+)\s+(?P<service>[\w./-]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<message>.*)$"
+)
+_ISO_RE = re.compile(
+    r"^(?P<timestamp>\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+    r"(?:Z|[+-]\d{2}:?\d{2})?)\s+(?P<host>\S+)\s+"
+    r"(?P<service>[\w./-]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<message>.*)$"
+)
+_IP_RE = re.compile(r"\b(?:from|for)\s+(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,})\b")
+_USER_RE = re.compile(r"(?:for|user)\s+(?:invalid user\s+)?(?P<user>[\w.@-]+)")
+_FAILED_RE = re.compile(r"Failed password|authentication failure|FAILED LOGIN", re.I)
+_SUCCESS_RE = re.compile(r"Accepted (?:password|publickey)|session opened for user", re.I)
+
+
+def _parse_timestamp(match: re.Match[str]) -> datetime | None:
+    if "timestamp" in match.groupdict() and match.group("timestamp"):
+        value = match.group("timestamp").replace("Z", "+00:00")
+        try:
+            return datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    try:
+        value = f"{datetime.now().year} {match.group('month')} {match.group('day')} {match.group('time')}"
+        return datetime.strptime(value, "%Y %b %d %H:%M:%S")
+    except ValueError:
+        return None
+
+
+def _extract_ip(message: str) -> str | None:
+    match = _IP_RE.search(message)
+    if not match:
+        return None
+    candidate = match.group("ip")
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def _classify(service: str, message: str) -> str:
+    if _FAILED_RE.search(message):
+        return "auth_failed"
+    if _SUCCESS_RE.search(message):
+        return "auth_success"
+    if service.startswith("sudo"):
+        return "sudo"
+    return "unknown"
+
 
 def parse_file(path: Path) -> Iterator[LogEvent]:
-    """Parse a supported log file into normalized events.
+    """Yield normalized events from Linux syslog-style log files.
 
-    The first parser implementation will support common Linux syslog-style records.
+    Unrecognized lines are skipped. The parser never executes content from logs.
     """
-    raise NotImplementedError("Linux authentication log parsing is planned for the next milestone.")
+    source = Path(path)
+    with source.open("r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            raw = line.rstrip("\r\n")
+            match = _SYSLOG_RE.match(raw) or _ISO_RE.match(raw)
+            if not match:
+                continue
+            message = match.group("message")
+            service = match.group("service")
+            user_match = _USER_RE.search(message)
+            yield LogEvent(
+                timestamp=_parse_timestamp(match),
+                hostname=match.group("host"),
+                service=service,
+                message=message,
+                source_ip=_extract_ip(message),
+                username=user_match.group("user") if user_match else None,
+                event_type=_classify(service, message),
+                source_file=str(source),
+            )
