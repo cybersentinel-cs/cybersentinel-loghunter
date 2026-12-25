@@ -14,7 +14,7 @@
 - [x] Skip unrecognized records without crashing.
 - [x] Add synthetic fixtures and parser tests.
 
-## Milestone 2 — Authentication detections
+## Milestone 2 — Linux authentication detections
 
 - [x] Identify failed and successful SSH authentication events.
 - [x] Extract source IP addresses and usernames where present.
@@ -31,22 +31,31 @@
 - [x] Add event summaries and analysis orchestration.
 - [x] Export JSON, CSV, and TXT reports.
 - [x] Add terminal commands for analysis, detection, and report generation.
-- [x] Add severity filters and time-range filters.
-- [x] Add exact username and source-IP filters to terminal analysis and reports.
+- [x] Add severity and time-range filters.
+- [x] Add exact username and source-IP filters.
 - [x] Add heuristic finding risk scores and overall risk assessment.
-- [x] Improve parser coverage for Debian/Ubuntu and RHEL/Fedora-style PAM, SSH, and sudo records.
+- [x] Improve Linux PAM, SSH, and sudo parser coverage.
 
-## Milestone 4 — Monitoring and portability
+## Milestone 4 — Monitoring, portability, and releases
 
-- [x] Add safe file-follow monitoring.
-- [x] Build structured, schema-versioned security alerts with heuristic risk context.
-- [x] Integrate severity filtering and append-only JSONL alert output into live monitoring.
-- [x] Add automated coverage for alert serialization, filtering, append behavior, and CLI integration.
-- [x] Import Windows Security Event logs exported as XML, preserving Event IDs and normalized authentication fields.
-- [x] Add Python package metadata and repeatable wheel/source distribution builds.
-- [x] Add tagged GitHub Release automation with artifact validation and wheel smoke testing.
-- [x] Publish end-user installation and command usage documentation.
+- [x] Add safe Linux file-follow monitoring.
+- [x] Build structured, schema-versioned security alerts.
+- [x] Add severity filtering and append-only JSONL alert output.
+- [x] Import Windows Security Event XML and preserve Event IDs.
+- [x] Add Python package metadata and repeatable wheel/source builds.
+- [x] Add tagged GitHub Release automation.
+- [x] Publish end-user installation and usage documentation.
+
+## Milestone 5 — Windows and cross-platform detection
+
+- [x] Detect repeated Windows authentication failures from one source IP.
+- [x] Detect repeated Windows authentication failures against one username.
+- [x] Detect Windows authentication success after repeated failures from the same IP and username.
+- [x] Correlate failed authentication against one username across Linux and Windows.
+- [x] Add configurable Windows and cross-platform thresholds.
+- [x] Add regression tests for platform isolation, mixed-platform correlation, and rolling-window expiration.
+- [x] Document identity-matching assumptions and detection limitations.
 
 ## Quality gates
 
-Each milestone must include automated tests, updated documentation, and clear usage examples. CI tests Python 3.10–3.13 and runs Ruff checks. Release builds validate wheel and source distributions before creating a GitHub Release.
+Each milestone includes automated tests, updated documentation, and clear usage examples. CI tests Python 3.10–3.13 and runs Ruff checks. Release builds validate wheel and source distributions before creating a GitHub Release.
