@@ -275,7 +275,7 @@ def monitor(
         None, "--alert-output", help="Append new alerts to this JSONL file."
     ),
     min_severity: str = typer.Option(
-        "low", "--min-severity", case_sensitive=False,
+        "low", "--min-severity",
         help="Minimum alert severity: low, medium, high, or critical."
     ),
 ) -> None:
