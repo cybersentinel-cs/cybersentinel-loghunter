@@ -95,11 +95,11 @@ def parse_windows_event(element: ET.Element, source_file: str | None = None) -> 
     )
 
     if event_id in _AUTH_FAILURE_IDS:
-        event_type = "auth_failed"
+        event_type = "windows_auth_failed"
     elif event_id in _AUTH_SUCCESS_IDS:
-        event_type = "auth_success"
+        event_type = "windows_auth_success"
     elif event_id == "4672":
-        event_type = "privilege_use"
+        event_type = "windows_privilege_use"
     else:
         event_type = "unknown"
 
