@@ -13,6 +13,8 @@ from loghunter.detector import (
     detect_windows_brute_force,
     detect_windows_success_after_failures,
     detect_windows_username_targeting,
+    detect_unusual_login_hours,
+    detect_privileged_account_usage,
 )
 from loghunter.models import Finding, LogEvent
 
@@ -37,5 +39,7 @@ def analyze_events(
     findings.extend(detect_windows_username_targeting(materialized, config))
     findings.extend(detect_windows_success_after_failures(materialized, config))
     findings.extend(detect_cross_platform_account_attack(materialized, config))
+    findings.extend(detect_unusual_login_hours(materialized, config))
+    findings.extend(detect_privileged_account_usage(materialized, config))
     findings.sort(key=lambda finding: (finding.rule_id, finding.source_ip or ""))
     return summarize_events(materialized), findings
