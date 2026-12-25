@@ -102,27 +102,25 @@ A match creates THREAT-INTEL-IP-MATCH-001 and records the feed source and indica
 
 The feed is local and loaded once per analysis run. LogHunter does not make external requests, send log contents to a provider, or refresh feeds automatically. Acquire and update feeds through a trusted process outside LogHunter. Replace the placeholder in [intel/ip-reputation.example.json](../intel/ip-reputation.example.json) with a real public indicator before using it.
 
-## 6. Build and use a behavioral baseline\n\nA baseline must be built from a trusted historical dataset that represents normal activity. Do not include an incident period or unreviewed suspicious logs in the training data. The baseline command stores accounts with at least three successful logons and their observed source IP addresses:\n\n~~~bash\ncs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json\ncs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json\ncs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --format json\n~~~\n\nThe detector flags successful Linux or Windows logons for known accounts when the source IP is absent from the baseline. Accounts absent from the baseline, events without a username or source IP, and accounts with fewer than three historical successes do not generate this finding. This is a novelty signal, not a maliciousness verdict; validate VPNs, proxies, DHCP, cloud egress, asset changes, and approved travel. Baselines contain account names and IP addresses: protect them as sensitive security data and regenerate them deliberately after material environment changes.\n\n## 7. MITRE ATT&CK mapping\n\nSupported findings include ATT&CK technique IDs, names, tactics, and official links in JSON and CSV reports. The registry is a static, version-labelled Enterprise ATT&CK metadata snapshot. It maps only rule behaviors with a defensible relationship; unsupported custom rules and ambiguous rules remain unmapped. ATT&CK mapping helps structure investigation and does not establish that an adversary technique occurred.\n\n## 8. Filter an investigation
+## 6. Build and use a behavioral baseline
 
-The analyze and report commands accept:
-
-- --since: include events at or after an ISO-8601 datetime.
-- --until: include events at or before an ISO-8601 datetime.
-- --username: exact username match.
-- --ip: exact source IP match.
-- --severity: finding severity values low, medium, high, critical.
+A baseline must be built from a trusted historical dataset that represents normal activity. Do not include an incident period or unreviewed suspicious logs in the training data. The baseline command stores accounts with at least three successful logons and their observed source IP addresses:
 
 ~~~bash
-cs-loghunter analyze exports/windows-security.xml \
-  --since "2026-12-24T00:00:00Z" \
-  --until "2026-12-25T23:59:59Z" \
-  --username alice \
-  --severity high,critical
+cs-loghunter baseline /path/to/trusted-history.log --output config/behavior-baseline.json
+cs-loghunter analyze /var/log/auth.log --baseline-file config/behavior-baseline.json
+cs-loghunter report /var/log/auth.log --baseline-file config/behavior-baseline.json --format json
 ~~~
 
-Time boundaries are inclusive. Timezone-aware values are normalized to UTC. Events without timestamps are excluded when a time filter is active.
+The detector flags successful Linux or Windows logons for known accounts when the source IP is absent from the baseline. Accounts absent from the baseline, events without a username or source IP, and accounts with fewer than three historical successes do not generate this finding. This is a novelty signal, not a maliciousness verdict; validate VPNs, proxies, DHCP, cloud egress, asset changes, and approved travel. Baselines contain account names and IP addresses: protect them as sensitive security data and regenerate them deliberately after material environment changes.
 
-## 7. Export reports
+## 9. MITRE ATT&CK mapping
+
+Supported findings include ATT&CK technique IDs, names, tactics, and official links in JSON and CSV reports. The registry is a static, version-labelled Enterprise ATT&CK metadata snapshot. It maps only rule behaviors with a defensible relationship; unsupported custom rules and ambiguous rules remain unmapped. ATT&CK mapping helps structure investigation and does not establish that an adversary technique occurred.
+
+## 10. Filter an investigation
+
+## 9. Export reports
 
 ~~~bash
 cs-loghunter report /var/log/auth.log --format json --output reports/linux.json
@@ -132,7 +130,7 @@ cs-loghunter report exports/windows-security.xml --format txt --output reports/w
 
 The same time, username, IP, and severity filters can be applied to reports.
 
-## 8. Monitor a Linux log file
+## 10. Monitor a Linux log file
 
 ~~~bash
 cs-loghunter monitor /var/log/auth.log
@@ -145,7 +143,7 @@ The default behavior follows new records from the end of the file. --from-start 
 
 Live monitoring currently supports Linux text log files only. Windows Event Log subscription and live Windows event monitoring are not implemented.
 
-## 9. Write structured alert records
+## 11. Write structured alert records
 
 ~~~bash
 cs-loghunter monitor /var/log/auth.log \
@@ -155,11 +153,11 @@ cs-loghunter monitor /var/log/auth.log \
 
 JSONL stores one JSON object per line. Alert output is append-only and remains local. Protect alert files because they may contain usernames, hostnames, and source IP addresses. Email and webhook delivery are not included.
 
-## 10. Understand risk scores
+## 12. Understand risk scores
 
 Scores range from 0 to 100: low (0–24), medium (25–49), high (50–74), and critical (75–100). They are heuristic prioritization aids, not probabilities of compromise.
 
-## 11. Windows Event XML
+## 13. Windows Event XML
 
 The importer recognizes selected Windows Security Event IDs:
 
@@ -170,7 +168,7 @@ The importer recognizes selected Windows Security Event IDs:
 
 The Windows detection rules operate on normalized event types from the imported XML. They do not imply complete coverage of every Windows logon type, domain controller event, or identity-provider flow.
 
-## 12. Operational security
+## 14. Operational security
 
 - Analyze only systems and logs you are authorized to access.
 - Use least privilege when reading source files.
