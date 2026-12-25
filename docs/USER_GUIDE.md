@@ -9,6 +9,7 @@ cs-loghunter --help
 cs-loghunter analyze --help
 cs-loghunter report --help
 cs-loghunter monitor --help
+cs-loghunter baseline --help
 cs-loghunter --version
 ~~~
 
