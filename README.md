@@ -75,7 +75,7 @@ Only accounts with at least three successful historical logons and at least one 
 
 ## MITRE ATT&CK mapping
 
-Built-in findings can include reviewed Enterprise ATT&CK technique IDs, names, tactics, and official technique URLs. The mapping is a static, version-labelled metadata snapshot; unmapped rules remain unmapped rather than receiving speculative techniques. ATT&CK references are investigative context, not proof of adversary activity.
+Built-in findings can include reviewed Enterprise ATT&CK technique IDs, names, tactics, and official technique URLs. The mapping is a static metadata snapshot with a review date; unmapped rules remain unmapped rather than receiving speculative techniques. ATT&CK references are investigative context, not proof of adversary activity.
 
 ## Risk scoring
 
