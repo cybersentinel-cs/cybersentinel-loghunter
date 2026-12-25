@@ -30,3 +30,4 @@ class Finding:
     description: str
     source_ip: Optional[str] = None
     event_count: int = 0
+    mitre_techniques: tuple[str, ...] = ()
