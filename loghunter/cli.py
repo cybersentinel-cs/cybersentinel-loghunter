@@ -10,7 +10,6 @@ from rich.table import Table
 
 from loghunter import __version__
 from loghunter.analyzer import analyze_events
-from loghunter.config import DEFAULT_CONFIG
 from loghunter.models import Finding
 from loghunter.parser import parse_file
 from loghunter.reporter import write_report
