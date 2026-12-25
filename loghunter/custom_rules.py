@@ -47,7 +47,10 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
     }
     for index, raw in enumerate(raw_rules):
         if not isinstance(raw, dict) or set(raw) != required:
-            raise ValueError(f"Custom rule {index} must contain exactly: {', '.join(sorted(required))}.")
+            fields = ", ".join(sorted(required))
+            raise ValueError(
+                f"Custom rule {index} must contain exactly: {fields}."
+            )
         rule_id = raw["rule_id"]
         title = raw["title"]
         event_type = raw["event_type"]
@@ -74,7 +77,10 @@ def load_custom_rules(path: str | Path) -> list[CustomRule]:
         ):
             raise ValueError(f"Custom rule {rule_id} window_seconds must be between 1 and 86400.")
         if group_by not in _ALLOWED_GROUPS:
-            raise ValueError(f"Custom rule {rule_id} group_by must be one of {sorted(_ALLOWED_GROUPS)}.")
+            allowed_groups = sorted(_ALLOWED_GROUPS)
+            raise ValueError(
+                f"Custom rule {rule_id} group_by must be one of {allowed_groups}."
+            )
         if severity not in _ALLOWED_SEVERITIES:
             raise ValueError(f"Custom rule {rule_id} has an invalid severity.")
         seen_ids.add(rule_id)
