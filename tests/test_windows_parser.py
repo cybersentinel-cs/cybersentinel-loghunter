@@ -187,3 +187,13 @@ def test_parse_evtx_file_enforces_record_limit(monkeypatch, tmp_path):
     source.write_bytes(b"synthetic")
     with pytest.raises(WindowsEventLogError, match="safety limit"):
         list(parse_windows_evtx_file(source))
+
+
+def test_parse_file_routes_evtx_extension_to_binary_parser(monkeypatch, tmp_path):
+    import loghunter.parser as parser
+
+    sentinel = object()
+    monkeypatch.setattr(parser, "parse_windows_evtx_file", lambda _path: iter([sentinel]))
+    source = tmp_path / "security.EVTX"
+    source.write_bytes(b"synthetic")
+    assert list(parser.parse_file(source)) == [sentinel]
