@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/cybersentinel-cs/cybersentinel-loghunter/blob/main/schemas/integration-report.schema.json",
+  "$id": "https://raw.githubusercontent.com/cybersentinel-cs/cybersentinel-loghunter/main/schemas/integration-report.schema.json",
   "title": "CyberSentinel Integration Report",
   "description": "Common, versioned report envelope for local exchange between CyberSentinel tools.",
   "type": "object",
@@ -73,6 +73,14 @@
     "data": {
       "type": "object",
       "additionalProperties": true
+    },
+    "observables": {
+      "type": "array",
+      "description": "Aggregated observable indicators extracted from the report.",
+      "items": {
+        "$ref": "#/$defs/observable"
+      },
+      "maxItems": 10000
     }
   },
   "$defs": {
