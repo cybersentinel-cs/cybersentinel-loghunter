@@ -4,12 +4,12 @@
 
 CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Security Event XML exports, summarizes authentication activity, detects suspicious authentication patterns, correlates account attacks across platforms, and exports investigation reports.
 
-> **Project status:** Milestones 0–7 are implemented and validated. The current 0.1.0 alpha includes Linux and Windows XML authentication parsing, eleven built-in detection rules, local behavioral baselines, ATT&CK enrichment, CLI reporting, Linux file monitoring, alert output, automated tests, and CI. External threat-intelligence adapters, raw EVTX import, Windows live monitoring, and stable 1.0 release hardening remain future work.
+> **Project status:** Milestones 0–7 are implemented and validated. The current 0.1.0 alpha includes Linux and Windows XML authentication parsing, eleven built-in detection rules, local behavioral baselines, ATT&CK enrichment, CLI reporting, Linux file monitoring, alert output, automated tests, and CI. External threat-intelligence adapters, Windows live monitoring and stable 1.0 release hardening remain future work. Optional raw EVTX import is now supported through the `evtx` extra.
 
 ## Current capabilities
 
 - Parse common syslog-style and ISO-timestamped Linux records, including PAM authentication messages and sudo events.
-- Import Windows Security Event logs exported as XML, including failed logons (4625), successful logons (4624), privileged logons (4672), and common credential validation failures (4771/4776).
+- Import Windows Security Event logs from XML exports or raw `.evtx` files (the latter requires the optional `evtx` extra), including failed logons (4625), successful logons (4624), privileged logons (4672), and common credential validation failures (4771/4776).
 - Preserve Windows Event IDs in normalized records and normalize timezone-aware event timestamps to UTC.
 - Keep Linux, Windows, and cross-platform detections logically separated.
 - Extract timestamps, hostnames, services, usernames, and source IP addresses.
@@ -93,8 +93,8 @@ Scores are prioritization aids, not probabilities of compromise or proof of a su
 ## Requirements and installation
 
 - Python 3.10 or newer.
-- Linux authentication/syslog text files, or Windows Event Viewer XML exports.
-- Windows .evtx binary files and Event Viewer CSV exports are not parsed directly; export the Security log as XML first.
+- Linux authentication/syslog text files or Windows Security Event Viewer XML exports.
+- Raw Windows `.evtx` files are supported with the optional `evtx` dependency extra. Event Viewer CSV exports are not supported.
 
 For complete installation instructions, see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
@@ -136,7 +136,7 @@ cs-loghunter monitor /var/log/auth.log --alert-output reports/live-alerts.jsonl 
 - Distributed Linux detection requires a username and source IP for each contributing failure.
 - Events without required timestamps, usernames, or source IP addresses cannot contribute to rules that depend on those fields.
 - Syslog timestamps without a year are interpreted using the current local year.
-- Windows imports require Event Viewer XML exports; raw .evtx and CSV files are not supported.
+- Windows imports support Event Viewer XML exports and raw `.evtx` files when the optional `evtx` extra is installed; CSV files are not supported.
 - Live monitoring currently follows Linux text log files only; Windows Event Log subscription is not implemented.
 - Windows event import and detection do not yet cover every Windows Security Event ID or all domain authentication scenarios.
 - Detection thresholds are heuristic and should be tuned to the environment to manage false positives and false negatives.
