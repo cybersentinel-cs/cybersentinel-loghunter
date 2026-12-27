@@ -9,7 +9,7 @@ from pathlib import Path
 from collections.abc import Iterator
 
 from loghunter.models import LogEvent
-from loghunter.windows_parser import parse_windows_xml_file
+from loghunter.windows_parser import parse_windows_evtx_file, parse_windows_xml_file
 
 _SYSLOG_RE = re.compile(
     r"^(?P<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
@@ -115,6 +115,9 @@ def parse_file(path: Path) -> Iterator[LogEvent]:
     source = Path(path)
     if source.suffix.lower() == ".xml":
         yield from parse_windows_xml_file(source)
+        return
+    if source.suffix.lower() == ".evtx":
+        yield from parse_windows_evtx_file(source)
         return
     with source.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
