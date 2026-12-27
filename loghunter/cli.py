@@ -17,6 +17,7 @@ from loghunter.mitre import ATTACK_METADATA_SNAPSHOT, TECHNIQUES
 from loghunter.alerting import append_jsonl_alert, build_alert, meets_minimum_severity
 from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
+from loghunter.windows_parser import WindowsEventLogError
 from loghunter.risk import risk_level, score_finding
 from loghunter.reporter import write_report
 
@@ -43,7 +44,7 @@ def _load_events(file: Path) -> list[LogEvent]:
         raise typer.BadParameter(f"Log file does not exist: {file}")
     try:
         return list(parse_file(file))
-    except OSError as exc:
+    except (OSError, WindowsEventLogError) as exc:
         raise typer.BadParameter(f"Could not read log file: {exc}") from exc
 
 
