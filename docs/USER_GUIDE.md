@@ -18,9 +18,10 @@ cs-loghunter --version
 ~~~bash
 cs-loghunter analyze /var/log/auth.log
 cs-loghunter analyze exports/windows-security.xml
+cs-loghunter analyze exports/security.evtx
 ~~~
 
-Some Linux distributions use /var/log/secure. Windows XML must be exported from Event Viewer; raw .evtx and CSV files are not supported.
+Some Linux distributions use /var/log/secure. Raw `.evtx` import requires the optional dependency: `python -m pip install "cybersentinel-loghunter[evtx]"`. Windows Event Viewer CSV files are not supported.
 
 Findings display in the terminal. Source IP addresses are hidden by default; show them when needed:
 
@@ -159,9 +160,9 @@ JSONL stores one JSON object per line. Alert output is append-only and remains l
 
 Scores range from 0 to 100: low (0–24), medium (25–49), high (50–74), and critical (75–100). They are heuristic prioritization aids, not probabilities of compromise.
 
-## 13. Windows Event XML
+## 13. Windows Event XML and EVTX
 
-The importer recognizes selected Windows Security Event IDs:
+The XML and EVTX importers normalize selected Windows Security Event IDs:
 
 - 4624: successful logon.
 - 4625: failed logon.
