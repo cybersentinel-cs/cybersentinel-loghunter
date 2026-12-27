@@ -37,6 +37,10 @@ def test_report_command_writes_json(tmp_path):
 
     assert result.exit_code == 0
     report = json.loads(destination.read_text(encoding="utf-8"))
+    assert report["report_schema_version"] == "1.0"
+    assert report["report_type"] == "log_analysis"
+    assert report["tool"] == "CyberSentinel LogHunter"
+    assert report["generated_at"]
     assert report["total_events"] == 6
     assert len(report["findings"]) == 1
     assert report["findings"][0]["risk_score"] > 0
