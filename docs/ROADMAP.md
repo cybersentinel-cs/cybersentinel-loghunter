@@ -80,7 +80,8 @@
 
 - [ ] Optional external threat-intelligence provider adapters and controlled feed refresh/caching.
 - [ ] Broader behavioral features (host/device baselines, time-of-day profiles, geo/context enrichment) after reliable source metadata is available.
-- [ ] Windows Event Log live subscription and raw EVTX import.
+- [x] Optional raw EVTX import using the python-evtx library with bounded record and XML sizes.
+- [ ] Windows Event Log live subscription.
 - [ ] Release hardening and a stable 1.0 compatibility policy.
 
 ## Quality gates
