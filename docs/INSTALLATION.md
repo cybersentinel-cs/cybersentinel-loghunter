@@ -6,7 +6,7 @@
 - A supported Linux authentication/syslog text log, Windows Security Event Viewer XML export, or raw `.evtx` file.
 - Terminal access and permission to read the source log.
 
-Raw Windows `.evtx` files are supported through the optional `evtx` extra. Event Viewer CSV exports are not supported. For XML-only installations, continue exporting the Security log as XML.
+Raw Windows `.evtx` files are supported through the optional `evtx` extra. Event Viewer CSV exports are not supported. For a Git installation, install the parser with `python -m pip install "python-evtx>=0.8.1"`; from a local clone, use `python -m pip install -e ".[dev,evtx]"`.
 
 ## Recommended: install from the Git repository
 
@@ -19,6 +19,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install "git+https://github.com/cybersentinel-cs/cybersentinel-loghunter.git"
+# Optional: enable raw Windows EVTX import
+python -m pip install "python-evtx>=0.8.1"
 ~~~
 
 ### Windows PowerShell
