@@ -147,9 +147,8 @@ def parse_windows_evtx_file(path: Path) -> Iterator[LogEvent]:
         from Evtx.Evtx import Evtx
     except ImportError as exc:
         raise WindowsEventLogError(
-            "Raw EVTX import requires the optional dependency. Install with: "
-            'python -m pip install "cybersentinel-loghunter[evtx]" '
-            "or install python-evtx in the active environment."
+            "Raw EVTX import requires the optional parser. Install it with: "
+            'python -m pip install "python-evtx>=0.8.1".'
         ) from exc
 
     try:
