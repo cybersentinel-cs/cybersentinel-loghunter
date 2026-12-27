@@ -58,6 +58,7 @@ Optional common fields:
 - `case_id`: analyst-assigned case identifier. It is an opaque string, not an identity credential.
 - `summary`: concise machine-readable counts and status.
 - `findings`: normalized observations.
+- `observables`: optional report-level indicators aggregated from the analysis.
 - `artifacts`: references to local evidence or generated files.
 - `provenance`: input references, execution mode, and source metadata.
 - `data`: tool-specific detail retained without forcing every tool into the same domain model.
