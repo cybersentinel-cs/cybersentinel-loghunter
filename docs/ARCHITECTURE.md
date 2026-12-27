@@ -2,7 +2,7 @@
 
 ## Design principles
 
-CyberSentinel LogHunter uses a modular pipeline. Parsers normalize source records; the analyzer invokes platform-specific and cross-platform rules; reporters serialize findings.
+CyberSentinel LogHunter uses a modular pipeline. Parsers normalize source records; the analyzer invokes platform-specific and cross-platform rules; reporters serialize findings. The wider suite integration contract is documented in [INTEGRATION_ARCHITECTURE.md](INTEGRATION_ARCHITECTURE.md), with its machine-readable schema at [integration-report.schema.json](../schemas/integration-report.schema.json).
 
 ## Data flow
 
@@ -30,7 +30,7 @@ Windows Event XML --/              |
 
 - cli.py: command-line interface and user-facing options.
 - parser.py: Linux syslog/PAM parsing and input-format dispatch.
-- windows_parser.py: streaming parser for Windows Event Viewer XML exports.
+- windows_parser.py: streaming parser for Windows Event Viewer XML exports and optional raw EVTX files.
 - models.py: normalized event and finding data structures.
 - analyzer.py: statistics and orchestration of all detection families.
 - detector.py: deterministic Linux, Windows, cross-platform, unusual-hours, and privileged-use rules.
@@ -47,7 +47,7 @@ SSH rules operate only on normalized Linux event types such as auth_failed and a
 
 ### Windows
 
-Windows rules operate only on windows_auth_failed and windows_auth_success. The importer currently recognizes selected Event IDs, including 4624, 4625, 4672, 4771, and 4776. Raw EVTX and Event Viewer CSV are not supported.
+Windows rules operate only on windows_auth_failed and windows_auth_success. The importer currently recognizes selected Event IDs, including 4624, 4625, 4672, 4771, and 4776. Raw EVTX import is available through the optional `evtx` dependency; Event Viewer CSV is not supported.
 
 ### Cross-platform
 
