@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import ipaddress
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
-from collections.abc import Iterator
 
 from loghunter.models import LogEvent
 
@@ -130,3 +130,50 @@ def parse_windows_xml_file(path: Path) -> Iterator[LogEvent]:
             if event is not None:
                 yield event
             element.clear()
+
+
+class WindowsEventLogError(ValueError):
+    """Raised when a Windows EVTX file cannot be safely imported."""
+
+
+MAX_EVTX_RECORDS = 250_000
+MAX_EVENT_XML_CHARS = 1_000_000
+
+
+def parse_windows_evtx_file(path: Path) -> Iterator[LogEvent]:
+    """Stream normalized events from a binary EVTX file using the optional parser."""
+    source = Path(path)
+    try:
+        from Evtx.Evtx import Evtx
+    except ImportError as exc:
+        raise WindowsEventLogError(
+            "Raw EVTX import requires the optional dependency. Install with: "
+            'python -m pip install "cybersentinel-loghunter[evtx]" '
+            "or install python-evtx in the active environment."
+        ) from exc
+
+    try:
+        with Evtx(str(source)) as event_log:
+            for index, record in enumerate(event_log.records(), start=1):
+                if index > MAX_EVTX_RECORDS:
+                    raise WindowsEventLogError(
+                        f"EVTX import exceeds the {MAX_EVTX_RECORDS}-record safety limit."
+                    )
+                raw_xml = record.xml()
+                if not isinstance(raw_xml, str) or len(raw_xml) > MAX_EVENT_XML_CHARS:
+                    raise WindowsEventLogError(
+                        f"EVTX record {index} exceeds the XML record size limit."
+                    )
+                try:
+                    element = ET.fromstring(raw_xml)
+                except ET.ParseError as exc:
+                    raise WindowsEventLogError(
+                        f"EVTX record {index} contains invalid event XML."
+                    ) from exc
+                event = parse_windows_event(element, str(source))
+                if event is not None:
+                    yield event
+    except WindowsEventLogError:
+        raise
+    except Exception as exc:
+        raise WindowsEventLogError(f"Unable to read EVTX file {source}: {exc}") from exc
