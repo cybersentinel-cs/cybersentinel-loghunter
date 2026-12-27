@@ -21,7 +21,7 @@ cs-loghunter analyze exports/windows-security.xml
 cs-loghunter analyze exports/security.evtx
 ~~~
 
-Some Linux distributions use /var/log/secure. Raw `.evtx` import requires the optional dependency: `python -m pip install "cybersentinel-loghunter[evtx]"`. Windows Event Viewer CSV files are not supported.
+Some Linux distributions use /var/log/secure. Raw `.evtx` import requires the optional dependency: `python -m pip install "python-evtx>=0.8.1"`. Windows Event Viewer CSV files are not supported.
 
 Findings display in the terminal. Source IP addresses are hidden by default; show them when needed:
 
