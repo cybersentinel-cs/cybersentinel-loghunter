@@ -20,7 +20,7 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 - Correlate authentication failures against the same username across Linux and Windows within a configurable time window.
 - Display event summaries and findings in the terminal.
 - Filter investigations by ISO-8601 time range, exact username, source IP, and finding severity.
-- Export JSON, CSV, and plain-text reports.
+- Export JSON, CSV, and plain-text reports; JSON uses the CyberSentinel common report envelope (schema 1.0).
 - Follow local Linux log files for new records, including basic log rotation and truncation handling.
 - Process files locally; log contents are not uploaded by the tool.
 
@@ -127,6 +127,10 @@ Monitor a Linux authentication log and append structured alerts:
 ~~~bash
 cs-loghunter monitor /var/log/auth.log --alert-output reports/live-alerts.jsonl --min-severity high
 ~~~
+
+## Report format
+
+JSON reports include `report_schema_version`, `report_type`, `tool`, `version`, and `generated_at` metadata. Tool-specific findings and risk assessments remain unchanged. See the [CyberSentinel reporting standard](https://github.com/cybersentinel-cs/cybersentinel-reconx/blob/main/docs/REPORTING_STANDARD.md).
 
 ## Detection limitations
 
