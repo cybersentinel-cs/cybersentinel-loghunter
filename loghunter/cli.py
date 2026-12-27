@@ -151,6 +151,8 @@ def _report_data(
     )
     findings = _filter_severities(findings, severity)
     return {
+        "report_schema_version": "1.0",
+        "report_type": "log_analysis",
         "tool": "CyberSentinel LogHunter",
         "version": __version__,
         "mitre_attack_metadata_snapshot": ATTACK_METADATA_SNAPSHOT,
