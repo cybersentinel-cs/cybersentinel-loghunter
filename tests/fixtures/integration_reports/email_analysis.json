@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "report_type": "email_analysis",
+  "tool": "CyberSentinel MailSleuth",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "summary": {
+    "finding_count": 1,
+    "attachment_count": 1
+  },
+  "findings": [
+    {
+      "rule_id": "email.url.suspicious",
+      "title": "Suspicious URL indicator",
+      "description": "An email contains a URL requiring analyst review.",
+      "severity": "high",
+      "observables": [
+        {
+          "type": "domain",
+          "value": "example.invalid"
+        },
+        {
+          "type": "url",
+          "value": "https://example.invalid/login"
+        }
+      ],
+      "evidence_refs": [
+        "message.eml"
+      ]
+    }
+  ],
+  "observables": [
+    {
+      "type": "domain",
+      "value": "example.invalid"
+    },
+    {
+      "type": "file_hash",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "artifacts": [
+    {
+      "reference": "message.eml",
+      "role": "source"
+    },
+    {
+      "reference": "attachment.bin",
+      "role": "evidence",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size_bytes": 128
+    }
+  ],
+  "provenance": {
+    "analysis_mode": "offline"
+  },
+  "data": {}
+}
