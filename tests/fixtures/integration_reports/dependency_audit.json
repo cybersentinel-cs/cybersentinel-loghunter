@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "report_type": "dependency_audit",
+  "tool": "CyberSentinel VulnCheck",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "summary": {
+    "high": 1,
+    "total_affected": 1,
+    "dependencies_checked": 3,
+    "finding_count": 1,
+    "confirmed_advisory_matches": 1,
+    "unresolved_count": 0
+  },
+  "findings": [
+    {
+      "rule_id": "vulncheck.advisory_match",
+      "title": "Vulnerable dependency: demo",
+      "description": "An advisory matches the installed dependency.",
+      "severity": "high",
+      "observables": [
+        {
+          "type": "other",
+          "value": "demo",
+          "context": "Python package version 1.5.0"
+        }
+      ],
+      "advisory_id": "CVE-2025-0001",
+      "package": "demo",
+      "version": "1.5.0"
+    }
+  ],
+  "observables": [
+    {
+      "type": "other",
+      "value": "demo"
+    }
+  ],
+  "artifacts": [
+    {
+      "reference": "requirements.txt",
+      "role": "source"
+    },
+    {
+      "reference": "advisories.json",
+      "role": "source",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "provenance": {
+    "advisory_source": "advisories.json"
+  },
+  "data": {}
+}
