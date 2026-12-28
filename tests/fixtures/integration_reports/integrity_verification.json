@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "report_type": "integrity_verification",
+  "tool": "CyberSentinel HashGuard",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "summary": {
+    "status": "changed",
+    "checked_files": 1,
+    "modified": 1
+  },
+  "findings": [
+    {
+      "rule_id": "integrity.file_modified",
+      "title": "File modified",
+      "description": "The file digest differs from the baseline.",
+      "severity": "unknown",
+      "evidence_refs": [
+        "evidence/sample.txt"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "reference": "evidence/sample.txt",
+      "role": "evidence",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "size_bytes": 512
+    }
+  ],
+  "provenance": {
+    "operation": "integrity_verification"
+  },
+  "data": {}
+}
