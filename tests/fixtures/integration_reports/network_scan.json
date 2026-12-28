@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "report_type": "network_scan",
+  "tool": "CyberSentinel NetScope",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "summary": {
+    "status": "success",
+    "hosts": 1,
+    "ports": 2,
+    "checks": 2,
+    "open": 1,
+    "closed": 1,
+    "filtered": 0,
+    "errors": 0,
+    "open_port_findings": 1
+  },
+  "findings": [
+    {
+      "rule_id": "netscope.tcp.open_port",
+      "title": "Open TCP port detected",
+      "description": "TCP connect succeeded for 192.0.2.10:443. Static service label: https.",
+      "severity": "info",
+      "observables": [
+        {
+          "type": "ip",
+          "value": "192.0.2.10",
+          "context": "TCP port 443"
+        }
+      ]
+    }
+  ],
+  "observables": [
+    {
+      "type": "ip",
+      "value": "192.0.2.10"
+    }
+  ],
+  "provenance": {
+    "scan_method": "tcp_connect"
+  },
+  "data": {}
+}
