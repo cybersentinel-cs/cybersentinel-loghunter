@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "report_type": "reconnaissance",
+  "tool": "CyberSentinel ReconX",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "summary": {
+    "status": "success",
+    "source_count": 3,
+    "sources_succeeded": 3,
+    "sources_failed": 0,
+    "finding_count": 1,
+    "observable_count": 3
+  },
+  "findings": [
+    {
+      "rule_id": "email_security.spf.warning",
+      "title": "SPF posture observation",
+      "description": "No SPF TXT record was found.",
+      "severity": "medium",
+      "observables": [
+        {
+          "type": "domain",
+          "value": "example.com"
+        }
+      ],
+      "category": "email_security"
+    }
+  ],
+  "observables": [
+    {
+      "type": "domain",
+      "value": "example.com"
+    },
+    {
+      "type": "ip",
+      "value": "192.0.2.10"
+    },
+    {
+      "type": "hostname",
+      "value": "www.example.com"
+    }
+  ],
+  "provenance": {
+    "collection_mode": "passive"
+  },
+  "data": {}
+}
