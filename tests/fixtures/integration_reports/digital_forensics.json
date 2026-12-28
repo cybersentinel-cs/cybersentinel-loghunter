@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "report_type": "digital_forensics",
+  "tool": "CyberSentinel ForensiX",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "case_id": "CASE-FIXTURE-003",
+  "summary": {
+    "files": 1,
+    "artifacts": 1
+  },
+  "artifacts": [
+    {
+      "reference": "evidence/sample.bin",
+      "role": "evidence",
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "size_bytes": 512
+    }
+  ],
+  "provenance": {
+    "operation": "evidence_inventory",
+    "hash_algorithm": "sha256"
+  },
+  "data": {}
+}
