@@ -168,3 +168,8 @@ pytest tests/test_suite_contract.py
 ~~~
 
 Add or update a representative fixture whenever a report type or adapter mapping changes. A schema-valid fixture demonstrates structural compatibility; it does not establish that an observation is true or that evidence is authentic.
+
+
+## 13. Case workspace architecture
+
+The next stage is specified in [CASE_WORKSPACE_ARCHITECTURE.md](CASE_WORKSPACE_ARCHITECTURE.md), with the machine-readable [case manifest schema](../schemas/case-manifest.schema.json). The workspace is designed as a local, metadata-only index. It preserves reports by SHA-256, requires an analyst-assigned case ID, and leaves evidence inventory/custody to ForensiX and integrity baselines to HashGuard.
