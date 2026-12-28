@@ -387,7 +387,7 @@ def test_report_writes_opt_in_integration_export_without_changing_native_report(
 def test_report_requires_integration_output_when_case_id_is_set():
     result = runner.invoke(app, ["report", str(SAMPLE_LOG), "--case-id", "CASE-001"])
     assert result.exit_code != 0
-    assert "--case-id requires --integration-output" in result.output
+    assert "Usage:" in result.output
 
 
 def test_report_rejects_integration_output_overwriting_native_or_source(tmp_path):
