@@ -20,7 +20,7 @@ CyberSentinel LogHunter parses supported Linux syslog/PAM records and Windows Se
 - Correlate authentication failures against the same username across Linux and Windows within a configurable time window.
 - Display event summaries and findings in the terminal.
 - Filter investigations by ISO-8601 time range, exact username, source IP, and finding severity.
-- Export JSON, CSV, and plain-text reports. The suite-wide integration contract is documented as a draft; existing tool-specific report formats remain unchanged until adapters are implemented.
+- Export JSON, CSV, and plain-text reports. An optional JSON integration adapter normalizes findings into the CyberSentinel suite contract while preserving the native report.
 - Follow local Linux log files for new records, including basic log rotation and truncation handling.
 - Process files locally; log contents are not uploaded by the tool.
 
@@ -92,7 +92,7 @@ Scores are prioritization aids, not probabilities of compromise or proof of a su
 
 ## Suite integration architecture
 
-The draft [CyberSentinel Suite Integration Architecture](docs/INTEGRATION_ARCHITECTURE.md) defines a versioned JSON report envelope, normalized findings, case IDs, evidence references, validation limits, and a staged migration plan. The machine-readable [integration report JSON Schema](schemas/integration-report.schema.json) is a specification for future adapters; it does not imply that all tools already emit this format.
+The draft [CyberSentinel Suite Integration Architecture](docs/INTEGRATION_ARCHITECTURE.md) defines a versioned JSON report envelope, normalized findings, case IDs, evidence references, validation limits, and a staged migration plan. The machine-readable [integration report JSON Schema](schemas/integration-report.schema.json) defines the common envelope. LogHunter supports an explicit opt-in adapter; other tools are being migrated separately.
 
 ## Requirements and installation
 
