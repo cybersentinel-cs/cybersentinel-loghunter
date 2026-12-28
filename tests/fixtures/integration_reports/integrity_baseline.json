@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "report_type": "integrity_baseline",
+  "tool": "CyberSentinel HashGuard",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "case_id": "CASE-FIXTURE-002",
+  "summary": {
+    "status": "baseline_created",
+    "files": 1,
+    "algorithm": "sha256"
+  },
+  "artifacts": [
+    {
+      "reference": "evidence/sample.txt",
+      "role": "evidence",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size_bytes": 42
+    }
+  ],
+  "provenance": {
+    "operation": "baseline_creation",
+    "algorithm": "sha256"
+  },
+  "data": {}
+}
