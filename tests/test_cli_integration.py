@@ -354,3 +354,57 @@ def test_report_accepts_behavioral_baseline(tmp_path):
         item["rule_id"] == "BEHAVIOR-NEW-SOURCE-IP-001"
         for item in report["findings"]
     )
+
+
+
+def test_report_writes_opt_in_integration_export_without_changing_native_report(tmp_path):
+    native_path = tmp_path / "native.json"
+    integration_path = tmp_path / "integration.json"
+    result = runner.invoke(
+        app,
+        [
+            "report", str(SAMPLE_LOG), "--output", str(native_path),
+            "--integration-output", str(integration_path), "--case-id", "CASE-LOG-001",
+        ],
+    )
+    assert result.exit_code == 0
+    native = json.loads(native_path.read_text(encoding="utf-8"))
+    integration = json.loads(integration_path.read_text(encoding="utf-8"))
+    assert native["report_schema_version"] == "1.0"
+    assert "schema_version" not in native
+    assert integration["schema_version"] == "1.0"
+    assert integration["report_type"] == "log_analysis"
+    assert integration["tool"] == "CyberSentinel LogHunter"
+    assert integration["case_id"] == "CASE-LOG-001"
+    assert integration["summary"]["total_events"] == native["total_events"]
+    assert integration["findings"][0]["rule_id"] == native["findings"][0]["rule_id"]
+    assert integration["findings"][0]["severity"] == native["findings"][0]["severity"]
+    assert integration["findings"][0]["mitre_attack"] == ["T1110"]
+    assert integration["artifacts"] == [{"reference": "auth.log", "role": "source"}]
+    assert integration["findings"][0]["evidence_refs"] == ["auth.log"]
+
+
+def test_report_requires_integration_output_when_case_id_is_set():
+    result = runner.invoke(app, ["report", str(SAMPLE_LOG), "--case-id", "CASE-001"])
+    assert result.exit_code != 0
+    assert "--case-id requires --integration-output" in result.output
+
+
+def test_report_rejects_integration_output_overwriting_native_or_source(tmp_path):
+    native_path = tmp_path / "native.json"
+    same_native = runner.invoke(
+        app,
+        [
+            "report", str(SAMPLE_LOG), "--output", str(native_path),
+            "--integration-output", str(native_path),
+        ],
+    )
+    assert same_native.exit_code != 0
+    assert "Integration output must differ" in same_native.output
+
+    same_source = runner.invoke(
+        app,
+        ["report", str(SAMPLE_LOG), "--integration-output", str(SAMPLE_LOG)],
+    )
+    assert same_source.exit_code != 0
+    assert "Integration output must differ" in same_source.output
