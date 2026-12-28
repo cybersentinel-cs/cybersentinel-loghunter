@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "report_type": "log_analysis",
+  "tool": "CyberSentinel LogHunter",
+  "tool_version": "0.1.0",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "case_id": "CASE-FIXTURE-001",
+  "summary": {
+    "total_events": 6,
+    "finding_count": 1,
+    "risk_assessment": {
+      "risk_score": 55,
+      "risk_level": "high"
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "SSH-BRUTE-FORCE-001",
+      "title": "Repeated failed authentication attempts",
+      "description": "Repeated authentication failures from one source.",
+      "severity": "high",
+      "observables": [
+        {
+          "type": "ip",
+          "value": "198.51.100.23"
+        }
+      ],
+      "evidence_refs": [
+        "auth.log"
+      ],
+      "mitre_attack": [
+        "T1110"
+      ]
+    }
+  ],
+  "observables": [
+    {
+      "type": "ip",
+      "value": "198.51.100.23"
+    }
+  ],
+  "artifacts": [
+    {
+      "reference": "auth.log",
+      "role": "source"
+    }
+  ],
+  "provenance": {
+    "execution_mode": "local"
+  },
+  "data": {}
+}
