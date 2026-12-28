@@ -311,11 +311,26 @@ def report(
     baseline_file: Path | None = typer.Option(
         None, "--baseline-file", help="Use a trusted local account behavior baseline JSON."
     ),
+    integration_output: Path | None = typer.Option(
+        None, "--integration-output",
+        help="Write an additional normalized suite integration JSON report.",
+    ),
+    case_id: str | None = typer.Option(
+        None, "--case-id", help="Optional analyst-assigned case identifier for integration export."
+    ),
 ) -> None:
     """Generate a filtered report with optional custom rules, intelligence, and baseline."""
     selected_format = format.lower()
     if selected_format not in {"json", "csv", "txt"}:
         raise typer.BadParameter("Format must be json, csv, or txt.")
+    if case_id and not integration_output:
+        raise typer.BadParameter("--case-id requires --integration-output.")
+    if integration_output is not None:
+        integration_path = integration_output.resolve()
+        if integration_path in {file.resolve(), output.resolve()}:
+            raise typer.BadParameter(
+                "Integration output must differ from the source log and native report."
+            )
     data = _report_data(
         file, since, until, username, source_ip, severity, rules_file,
         ip_reputation_feed, baseline_file
@@ -325,6 +340,10 @@ def report(
         destination = output.with_suffix(f".{selected_format}")
     write_report(data, destination, selected_format)
     console.print(f"[green]Report written to:[/green] {destination}")
+    if integration_output is not None:
+        normalized = to_integration_report(data, case_id=case_id)
+        write_report(normalized, integration_output, "json")
+        console.print(f"[green]Integration report written to:[/green] {integration_output}")
 
 
 @app.command()
