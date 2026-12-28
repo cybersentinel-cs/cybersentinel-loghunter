@@ -19,7 +19,8 @@ from loghunter.models import Finding, LogEvent
 from loghunter.parser import parse_file, parse_line
 from loghunter.windows_parser import WindowsEventLogError
 from loghunter.risk import risk_level, score_finding
-from loghunter.reporter import write_report\nfrom loghunter.integration import to_integration_report
+from loghunter.reporter import write_report
+from loghunter.integration import to_integration_report
 
 app = typer.Typer(
     name="cs-loghunter",
