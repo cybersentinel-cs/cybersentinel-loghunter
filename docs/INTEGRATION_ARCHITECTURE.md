@@ -129,3 +129,42 @@ A schema-valid report is structurally valid, not necessarily truthful. Findings 
 5. **Orchestration:** consider a separate suite-level CLI after all eight tools pass cross-project contract tests.
 
 Each rollout stage must include unit tests, CI validation, migration notes, and an opt-in path. No stage assumes local testing on the operator's workstation.
+
+
+## 11. Adapter implementation status
+
+**Status as of 2026-12-28:** all eight tools provide an explicit opt-in Integration Report v1.0 export. Native report formats remain available and unchanged.
+
+| Tool | Report type | Integration behavior |
+|---|---|---|
+| CyberSentinel LogHunter | `log_analysis` | Normalized detection findings, IP observables, ATT&CK IDs, and source-log reference. |
+| CyberSentinel ReconX | `reconnaissance` | Email-security findings, domain/IP/hostname observables, and provider provenance. |
+| CyberSentinel NetScope | `network_scan` | Informational findings for open TCP endpoints and IP observables; no vulnerability inference. |
+| CyberSentinel MailSleuth | `email_analysis` | Normalized email findings, URL/domain indicators, and attachment hashes. |
+| CyberSentinel HashGuard | `integrity_baseline`, `integrity_verification` | Baseline artifacts and integrity-change findings; severity remains unknown where impact is not established. |
+| CyberSentinel VulnCheck | `dependency_audit` | Advisory matches and explicitly unresolved dependency findings, with advisory database digest provenance. |
+| CyberSentinel PassAudit | `password_audit` | Metadata-only policy findings; no plaintext credentials, password hashes, or blocklist values. |
+| CyberSentinel ForensiX | `digital_forensics` | Evidence inventory artifacts, relative references, hashes, and provenance. |
+
+Each adapter has dedicated unit and CLI tests and is exercised by its repository's Python 3.10–3.13 CI workflow. The canonical JSON Schema is validated in this repository. Representative fixtures for all eight report types are maintained under `tests/fixtures/integration_reports/` and validated in the suite contract test.
+
+## 12. Cross-project contract testing
+
+The canonical schema is the compatibility boundary. Every adapter change must preserve these checks:
+
+1. Required envelope fields and report type are valid.
+2. Finding severity uses only the v1.0 enum.
+3. Observables use the shared observable type enum.
+4. Artifact references are relative case references where possible; no unnecessary absolute local paths.
+5. Password and email evidence is not copied into normalized reports beyond approved indicators and metadata.
+6. Native output remains available and unchanged when integration export is enabled.
+7. Case identifiers are operator-assigned, not generated as shared identity credentials.
+
+Run the contract validation in the LogHunter development environment with:
+
+~~~bash
+python -m pip install -e ".[dev]"
+pytest tests/test_suite_contract.py
+~~~
+
+Add or update a representative fixture whenever a report type or adapter mapping changes. A schema-valid fixture demonstrates structural compatibility; it does not establish that an observation is true or that evidence is authentic.
