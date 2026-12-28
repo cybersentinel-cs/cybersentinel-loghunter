@@ -36,6 +36,8 @@ jobs:
       - name: Validate integration JSON Schema syntax
         run: python -m json.tool schemas/integration-report.schema.json > /dev/null
 
+      - name: Validate case manifest JSON Schema syntax
+        run: python -m json.tool schemas/case-manifest.schema.json > /dev/null
       - name: Run test suite with coverage
         run: |
           pytest --cov=loghunter --cov-report=term-missing
