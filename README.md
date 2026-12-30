@@ -92,7 +92,7 @@ Scores are prioritization aids, not probabilities of compromise or proof of a su
 
 ## Suite integration architecture
 
-The [CyberSentinel Suite Integration Architecture](docs/INTEGRATION_ARCHITECTURE.md) defines the versioned JSON report envelope, normalized findings, case IDs, evidence references, validation limits, and staged migration plan. All eight tools now provide opt-in v1.0 adapters while preserving their native reports. The next local workflow stage is specified in [the case workspace architecture](docs/CASE_WORKSPACE_ARCHITECTURE.md). The machine-readable [integration report JSON Schema](schemas/integration-report.schema.json) defines the common envelope. LogHunter supports an explicit opt-in adapter; other tools are being migrated separately.
+The [CyberSentinel Suite Integration Architecture](docs/INTEGRATION_ARCHITECTURE.md) defines the versioned JSON report envelope, normalized findings, case IDs, evidence references, validation limits, and staged migration plan. All eight tools now provide opt-in v1.0 adapters while preserving their native reports. The next local workflow stage is specified in [the case workspace architecture](docs/CASE_WORKSPACE_ARCHITECTURE.md); it will be implemented as a separate suite-level project so the eight tools retain independent installation and release lifecycles. The machine-readable [integration report JSON Schema](schemas/integration-report.schema.json) defines the common envelope.
 
 ## Requirements and installation
 
